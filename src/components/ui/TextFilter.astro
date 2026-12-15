@@ -1,0 +1,283 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  id: string;
+  label: string;
+  target: string;
+  itemSelector?: string;
+  placeholder?: string;
+  emptyMessage?: string;
+  leadingIcon?: "filter";
+  inlineClear?: boolean;
+  visuallyHiddenLabel?: boolean;
+  visuallyHiddenStatus?: boolean;
+  clearLabel?: string;
+}
+
+const {
+  id,
+  label,
+  target,
+  itemSelector = "[data-filter-item]",
+  placeholder = "Filter…",
+  emptyMessage = "No matching items.",
+  leadingIcon,
+  inlineClear = false,
+  visuallyHiddenLabel = false,
+  visuallyHiddenStatus = false,
+  clearLabel = `Clear ${label}`,
+} = Astro.props;
+---
+
+<div
+  class:list={[
+    "text-filter",
+    { "inline-clear": inlineClear },
+    { "visually-hidden-status": visuallyHiddenStatus },
+  ]}
+  data-text-filter
+  data-target={target}
+  data-item-selector={itemSelector}
+  data-empty-message={emptyMessage}
+>
+  <label class:list={{ "visually-hidden": visuallyHiddenLabel }} for={`${id}-input`}>{label}</label>
+  <div class="input-row" data-filter-input-row>
+    {leadingIcon && <Icon name={leadingIcon} size={20} class="leading-icon" />}
+    <input
+      id={`${id}-input`}
+      type="search"
+      placeholder={placeholder}
+      autocomplete="off"
+      aria-controls={target.replace(/^#/, "")}
+    />
+    <button type="button" class="clear-button" aria-label={clearLabel} data-filter-clear hidden>
+      {inlineClear ? <Icon name="close" size={16} /> : "Clear"}
+    </button>
+  </div>
+  <p class="filter-status" role="status" aria-live="polite" data-filter-status></p>
+</div>
+
+<script>
+  const combiningMarkPattern = /[\u0300-\u036f]/g;
+
+  function normalize(value: string) {
+    return value.normalize("NFD").replace(combiningMarkPattern, "").toLocaleLowerCase().trim();
+  }
+
+  function mountTextFilter(filter: HTMLElement) {
+    const targetSelector = filter.dataset.target;
+    const itemSelector = filter.dataset.itemSelector ?? "[data-filter-item]";
+    const elements = {
+      input: filter.querySelector<HTMLInputElement>('input[type="search"]'),
+      inputRow: filter.querySelector<HTMLElement>("[data-filter-input-row]"),
+      clearButton: filter.querySelector<HTMLButtonElement>("[data-filter-clear]"),
+      status: filter.querySelector<HTMLElement>("[data-filter-status]"),
+      target: targetSelector ? document.querySelector<HTMLElement>(targetSelector) : null,
+    };
+
+    if (!elements.input || !elements.inputRow || !elements.clearButton || !elements.status) return;
+    if (!elements.target) return;
+
+    const { input, inputRow, clearButton, status, target } = elements;
+    const items = Array.from(target.querySelectorAll<HTMLElement>(itemSelector));
+    const initialCount = items.length;
+
+    function updateFilter() {
+      const query = normalize(input.value);
+      const hasQuery = query.length > 0;
+      let visibleCount = 0;
+
+      for (const item of items) {
+        const matches =
+          !query || normalize(item.dataset.filterText ?? item.textContent ?? "").includes(query);
+        item.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+
+      clearButton.hidden = !hasQuery;
+      target.classList.toggle("is-filtering", hasQuery);
+      const emptyState = target.querySelector<HTMLElement>("[data-filter-empty]");
+      if (emptyState) emptyState.hidden = !hasQuery || visibleCount !== 0;
+      status.textContent =
+        visibleCount === 0
+          ? (filter.dataset.emptyMessage ?? "No matching items.")
+          : `Showing ${visibleCount} of ${initialCount} items.`;
+    }
+
+    input.addEventListener("input", updateFilter);
+    inputRow.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("button")) return;
+      input.focus();
+    });
+    clearButton.addEventListener("click", () => {
+      input.value = "";
+      updateFilter();
+      input.focus();
+    });
+
+    updateFilter();
+  }
+
+  document
+    .querySelectorAll<HTMLElement>("[data-text-filter]")
+    .forEach((filter) => mountTextFilter(filter));
+</script>
+
+<style>
+  .text-filter {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 34rem;
+    margin-block: 1rem;
+  }
+
+  label:not(.visually-hidden) {
+    color: var(--page-text);
+    font-weight: 600;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .inline-clear .input-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    min-height: 2.75rem;
+    padding-inline: var(--space-3, 0.75rem);
+    color: var(--control-muted-text);
+    background: var(--control-surface);
+    border: 1px solid var(--control-border);
+    border-radius: 0.35rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      background-color 160ms ease;
+    cursor: text;
+  }
+
+  .inline-clear .input-row:hover {
+    border-color: var(--control-muted-text);
+    box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+  }
+
+  .inline-clear .input-row:focus-within {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  :global(.leading-icon) {
+    flex: 0 0 auto;
+    color: var(--control-muted-text);
+    pointer-events: none;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+    color: var(--control-active-text);
+    background: var(--control-surface);
+    border: 1px solid var(--control-border);
+    border-radius: 0.3rem;
+    font: inherit;
+  }
+
+  .inline-clear input {
+    padding: 0.65rem 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    cursor: text;
+  }
+
+  .inline-clear input[type="search"]::-webkit-search-cancel-button,
+  .inline-clear input[type="search"]::-webkit-search-decoration {
+    appearance: none;
+    display: none;
+  }
+
+  .inline-clear input[type="search"]::-ms-clear {
+    display: none;
+  }
+
+  input::placeholder {
+    color: var(--control-muted-text);
+    opacity: 1;
+  }
+
+  .clear-button {
+    display: grid;
+    color: var(--control-active-text);
+    background: var(--control-surface);
+    border: 1px solid var(--control-border);
+    border-radius: 0.3rem;
+    padding: 0.55rem 0.75rem;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+  }
+
+  .inline-clear .clear-button {
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+  }
+
+  .clear-button:hover {
+    background: var(--page-border);
+  }
+
+  .inline-clear .clear-button:hover {
+    background: var(--page-border);
+  }
+
+  .clear-button[hidden] {
+    display: none;
+  }
+
+  .filter-status {
+    min-height: 1.25em;
+    margin: 0;
+    color: var(--control-muted-text);
+    font-size: 0.875rem;
+  }
+  .clear-button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .visually-hidden-status .filter-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>

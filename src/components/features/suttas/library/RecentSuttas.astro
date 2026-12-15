@@ -1,0 +1,19 @@
+---
+import SuttaCard from "./SuttaCard.astro";
+import { getRecentSuttas } from "@lib/features/suttas";
+
+const items = getRecentSuttas();
+---
+
+{
+  items.length > 0 && (
+    <section class="recent-suttas">
+      <h2>Recently added</h2>
+      <div class="recent-suttas-container">
+        {items.map(([slug, sutta]) => (
+          <SuttaCard slug={slug} sutta={sutta} compact />
+        ))}
+      </div>
+    </section>
+  )
+}

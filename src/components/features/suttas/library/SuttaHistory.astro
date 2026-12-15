@@ -1,0 +1,49 @@
+---
+import SuttaCard from "./SuttaCard.astro";
+import { suttaCatalog } from "@lib/features/suttas";
+
+const millisecondsPerDay = 24 * 60 * 60 * 1000;
+const history = Object.entries(suttaCatalog)
+  .filter(([, sutta]) => sutta.date_added)
+  .sort((a, b) => Date.parse(b[1].date_added!) - Date.parse(a[1].date_added!));
+
+const groups: Array<[string, typeof history]> = [];
+
+for (const entry of history) {
+  const days = Math.floor((Date.now() - Date.parse(entry[1].date_added!)) / millisecondsPerDay);
+  const ago = days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`;
+  const label = `Added ${ago}:`;
+  const currentGroup = groups.at(-1);
+
+  if (currentGroup?.[0] === label) currentGroup[1].push(entry);
+  else groups.push([label, [entry]]);
+}
+---
+
+<ul class="sutta-history-list">
+  {
+    groups.map(([label, suttas]) => (
+      <li class="sutta-history-group">
+        <div class="sutta-group-label">{label}</div>
+        <ul>
+          {suttas.map(([slug, sutta]) => (
+            <SuttaCard slug={slug} sutta={sutta} compact />
+          ))}
+        </ul>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .sutta-history-list,
+  .sutta-history-group > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sutta-history-group {
+    margin-bottom: 1.5rem;
+  }
+</style>

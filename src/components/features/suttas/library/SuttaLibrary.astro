@@ -1,0 +1,68 @@
+---
+import SuttaCard from "./SuttaCard.astro";
+import TextFilter from "../../../ui/TextFilter.astro";
+import type { SuttaMeta } from "@lib/features/suttas";
+
+interface Props {
+  groups: Array<[string, Array<[string, SuttaMeta]>]>;
+  compact?: boolean;
+  filterable?: boolean;
+  id?: string;
+}
+
+const { groups, compact = false, filterable = false, id = "sutta-library" } = Astro.props;
+---
+
+<div id={id} class="sutta-library">
+  {
+    filterable && (
+      <TextFilter
+        id={`${id}-filter`}
+        label="Filter by citation or title (English or Pāli)"
+        placeholder="Filter by citation or title (English or Pāli)"
+        target={`#${id}`}
+        itemSelector="[data-sutta-item]"
+        emptyMessage="No results found."
+        leadingIcon="filter"
+        inlineClear
+        visuallyHiddenLabel
+        visuallyHiddenStatus
+        clearLabel="Clear sutta filter"
+      />
+    )
+  }
+  <h2 class="sutta-library-empty" data-filter-empty hidden>No results found</h2>
+  <ul class="sutta-library-list">
+    {
+      groups.map(([name, suttas]) => (
+        <>
+          <li class="sutta-library-heading">
+            <h2>{name}</h2>
+          </li>
+          {suttas.map(([slug, sutta]) => (
+            <SuttaCard slug={slug} sutta={sutta} compact={compact} />
+          ))}
+        </>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .sutta-library-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sutta-library-heading h2,
+  .sutta-library-empty {
+    margin: 1.5rem 0;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .sutta-library.is-filtering .sutta-library-heading {
+    display: none;
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+import type { SuttaContent } from "@lib/features/suttas";
+import { renderMarkdown } from "@lib/markdown";
+import SuttaBody from "./SuttaBody.astro";
+import SuttaComments from "./SuttaComments.astro";
+import SuttaNavigation from "./SuttaNavigation.astro";
+import SuttaSelectionMenu from "./SuttaSelectionMenu.astro";
+
+interface Props {
+  content: SuttaContent;
+}
+
+const { content } = Astro.props;
+
+const comments = await Promise.all(
+  Object.entries(content.comments)
+    .filter(([, text]) => text.trim())
+    .map(async ([segment, text], index) => ({
+      segment,
+      number: index + 1,
+      html: await renderMarkdown(text),
+    })),
+);
+
+const commentNumbers = new Map(comments.map(({ segment, number }) => [segment, number]));
+
+const author = content.meta.author ?? "Bhikkhu Anīgha";
+---
+
+<article id="sutta" class="sutta-article">
+  <SuttaBody content={content} commentNumbers={commentNumbers} />
+  <p class="byline">Translated by {author}</p>
+  <SuttaComments comments={comments} />
+  <SuttaNavigation slug={content.slug} />
+</article>
+<SuttaSelectionMenu />
+
+<style>
+  .sutta-article {
+    margin: 1rem 0 2rem;
+  }
+
+  .byline {
+    margin-top: 2rem;
+    font-style: italic;
+  }
+</style>

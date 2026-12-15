@@ -1,0 +1,85 @@
+---
+import { settingDefinitions } from "@lib/features/settings";
+---
+
+<script define:vars={{ settingDefinitions }}>
+  const root = document.documentElement;
+  let restorationFrame = 0;
+
+  function restore(skip = new Set()) {
+    root.classList.add("ui-state-restoring");
+
+    for (const [name, { key, className, on }] of Object.entries(settingDefinitions)) {
+      if (skip.has(name)) continue;
+
+      let saved;
+      try {
+        saved = localStorage.getItem(key);
+      } catch {
+        return;
+      }
+
+      root.classList.toggle(className, saved === on);
+    }
+  }
+
+  function syncPanel(panel) {
+    const showPali = root.classList.contains(settingDefinitions.pali.className);
+
+    for (const input of panel.querySelectorAll("input")) {
+      const { name } = input;
+      if (!Object.hasOwn(settingDefinitions, name)) continue;
+
+      input.checked = root.classList.contains(settingDefinitions[name].className);
+      input.disabled = name === "sideBySide" && !showPali;
+    }
+
+    panel.dataset.settingsReady = "";
+  }
+
+  function syncControls() {
+    for (const panel of document.querySelectorAll("[data-reader-settings]")) {
+      syncPanel(panel);
+    }
+
+    for (const side of ["left", "right"]) {
+      const collapsed = root.classList.contains(settingDefinitions[side].className);
+      document
+        .getElementById(`${side}-sidebar-toggle`)
+        ?.setAttribute("aria-expanded", String(!collapsed));
+    }
+  }
+
+  function enableTransitionsAfterPaint() {
+    cancelAnimationFrame(restorationFrame);
+
+    restorationFrame = requestAnimationFrame(() => {
+      restorationFrame = requestAnimationFrame(() => root.classList.remove("ui-state-restoring"));
+    });
+  }
+
+  function finishInitialization() {
+    syncControls();
+    enableTransitionsAfterPaint();
+  }
+
+  function restoreCachedSettings(skip) {
+    restore(skip);
+    enableTransitionsAfterPaint();
+  }
+
+  window.readerSettings = { restore: restoreCachedSettings, syncControls };
+  restore();
+
+  document.addEventListener("readystatechange", finishInitialization, { once: true });
+</script>
+
+<script>
+  import { handleShortcut } from "@lib/features/keyboard";
+  import { syncSettings } from "@lib/features/settings";
+
+  document.addEventListener("keydown", handleShortcut);
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) syncSettings();
+  });
+</script>

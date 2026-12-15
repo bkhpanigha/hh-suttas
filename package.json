@@ -1,13 +1,23 @@
 {
   "name": "hh-suttas",
   "version": "1.0.0",
-  "description": "Link: https://suttas.hillsidehermitage.org",
-  "main": "index.js",
+  "description": "Hillside Hermitage sutta translations",
   "scripts": {
-    "test": "node index.test.js"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "test": "npm run typecheck && npm run build",
+    "format": "prettier --write src astro.config.mjs tsconfig.json package.json .prettierrc.json",
+    "format:check": "prettier --check src astro.config.mjs tsconfig.json package.json .prettierrc.json"
   },
-  "dependencies": {
-    "express": "^4.18.3",
-    "puppeteer": "^22.4.1"
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-remark": "^6.3.11",
+    "@types/node": "^22.20.7",
+    "astro": "^5.0.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "^5.9.3"
   }
 }

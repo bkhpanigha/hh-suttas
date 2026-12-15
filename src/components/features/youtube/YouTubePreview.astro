@@ -1,0 +1,435 @@
+<a
+  class="youtube-hover-preview"
+  data-youtube-preview
+  data-youtube-preview-link
+  aria-label="Open YouTube preview"
+  tabindex="-1"
+  hidden
+>
+  <div class="preview-media" data-preview-image-area hidden>
+    <img data-preview-image alt="" />
+  </div>
+  <div class="preview-placeholder" data-preview-placeholder hidden>
+    <svg
+      class="preview-placeholder-icon"
+      width="90"
+      height="64"
+      viewBox="0 0 90 64"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect width="80" height="45" rx="4" fill="#d0d0d0"></rect>
+      <rect x="5" y="5" width="80" height="45" rx="4" fill="#b0b0b0"></rect>
+      <rect x="10" y="10" width="80" height="45" rx="4" fill="#f00"></rect>
+      <path d="M40 25 L60 32.5 L40 40 Z" fill="white"></path>
+    </svg>
+    <span data-preview-kind></span>
+  </div>
+  <div class="preview-information">
+    <h3 data-preview-title></h3>
+    <div class="preview-channel-row">
+      <span class="preview-youtube-badge">YouTube</span>
+      <span class="preview-channel" data-preview-channel></span>
+      <span class="preview-detail" data-preview-detail hidden></span>
+    </div>
+  </div>
+</a>
+
+<script>
+  import type {
+    PlaylistPreview,
+    VideoPreview,
+    YoutubePreviews,
+  } from "@lib/features/youtube/catalog";
+  import {
+    getYouTubeChannelTitle,
+    getYouTubeVideoId,
+    isYouTubeUrl,
+  } from "@lib/features/youtube/url";
+
+  type PreviewInfo =
+    | ({ type: "video" } & VideoPreview)
+    | ({ type: "playlist" } & PlaylistPreview)
+    | { type: "channel"; title: string };
+
+  function getYoutubeUrl(link: HTMLAnchorElement) {
+    let url: URL;
+    try {
+      url = new URL(link.href);
+    } catch {
+      return null;
+    }
+
+    if (!isYouTubeUrl(url)) return null;
+    if (link.closest("[data-no-youtube-preview]")) return null;
+
+    return url;
+  }
+
+  function getPreviewMap() {
+    const page = document.getElementById("app-content");
+    if (!page) return null;
+
+    const source = page.dataset.youtubePreviewMap ?? "{}";
+    try {
+      return JSON.parse(source) as YoutubePreviews;
+    } catch {
+      return null;
+    }
+  }
+
+  function getInfoForLink(
+    link: HTMLAnchorElement,
+    map: YoutubePreviews | null,
+  ): PreviewInfo | null {
+    const url = getYoutubeUrl(link);
+    if (!url) return null;
+
+    const playlistId = url.searchParams.get("list");
+    const playlist = playlistId ? map?.playlists[playlistId] : undefined;
+    if (playlist) return { type: "playlist", ...playlist };
+
+    const videoId = getYouTubeVideoId(url);
+    const video = videoId ? map?.videos[videoId] : undefined;
+    if (video) return { type: "video", ...video };
+
+    const channelTitle = getYouTubeChannelTitle(url);
+    if (!channelTitle) return null;
+
+    const title = link.dataset.youtubePreviewTitle ?? link.textContent?.trim();
+    return { type: "channel", title: title || channelTitle };
+  }
+
+  function fillPreview(preview: HTMLAnchorElement, info: PreviewInfo) {
+    const imageArea = preview.querySelector<HTMLElement>("[data-preview-image-area]");
+    const image = preview.querySelector<HTMLImageElement>("[data-preview-image]");
+    const placeholder = preview.querySelector<HTMLElement>("[data-preview-placeholder]");
+    const kind = preview.querySelector<HTMLElement>("[data-preview-kind]");
+    const title = preview.querySelector<HTMLElement>("[data-preview-title]");
+    const channel = preview.querySelector<HTMLElement>("[data-preview-channel]");
+    const detail = preview.querySelector<HTMLElement>("[data-preview-detail]");
+
+    const hasMedia = imageArea && image && placeholder && kind;
+    const hasText = title && channel && detail;
+
+    if (!hasMedia || !hasText) return;
+
+    title.textContent = info.title;
+    channel.textContent = info.type === "channel" ? "" : info.channel;
+    channel.hidden = info.type === "channel";
+    detail.hidden = info.type === "channel";
+
+    if (info.type === "video") {
+      imageArea.hidden = false;
+      placeholder.hidden = true;
+      image.alt = `Thumbnail for ${info.title}`;
+      image.src = info.thumbnail;
+      detail.textContent = info.duration;
+      return;
+    }
+
+    imageArea.hidden = true;
+    placeholder.hidden = false;
+    kind.textContent = info.type === "playlist" ? "YouTube playlist" : "YouTube channel";
+    detail.textContent = info.type === "playlist" ? `${info.videoCount} videos` : "";
+  }
+
+  function setDestination(
+    preview: HTMLAnchorElement,
+    source: HTMLAnchorElement,
+    info: PreviewInfo,
+  ) {
+    preview.href = source.href;
+    preview.target = source.target;
+
+    if (source.rel) preview.rel = source.rel;
+    else preview.removeAttribute("rel");
+
+    preview.setAttribute("aria-label", `Open ${info.title} on YouTube`);
+  }
+
+  function positionPreview(preview: HTMLElement, x: number, y: number) {
+    const gap = 16;
+    const bounds = preview.getBoundingClientRect();
+    const viewportRight = window.innerWidth - gap;
+    const viewportBottom = window.innerHeight - gap;
+    const moveLeft = x + gap + bounds.width > viewportRight;
+    const moveAbove = y + gap + bounds.height > viewportBottom;
+
+    const preferredLeft = moveLeft ? x - bounds.width - gap : x + gap;
+    const preferredTop = moveAbove ? y - bounds.height - gap : y + gap;
+    const left = Math.max(gap, Math.min(preferredLeft, viewportRight - bounds.width));
+    const top = Math.max(gap, Math.min(preferredTop, viewportBottom - bounds.height));
+
+    preview.style.left = `${left}px`;
+    preview.style.top = `${top}px`;
+  }
+
+  function decorateLink(link: HTMLAnchorElement) {
+    if (link.querySelector("[data-youtube-preview-marker]")) return;
+
+    const icon = document.createElement("span");
+    icon.className = "youtube-preview-icon";
+    icon.dataset.youtubePreviewMarker = "";
+    icon.setAttribute("aria-hidden", "true");
+    link.prepend(icon);
+  }
+
+  function mountPreview() {
+    const previewLink = document.querySelector<HTMLAnchorElement>("[data-youtube-preview-link]");
+    if (!previewLink) return;
+
+    const preview = previewLink;
+    const map = getPreviewMap();
+    const hover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const coarse = window.matchMedia("(hover: none), (pointer: coarse)");
+
+    let active: HTMLAnchorElement | null = null;
+    let timer = 0;
+    let frame = 0;
+
+    function keepOpen() {
+      window.clearTimeout(timer);
+    }
+
+    function hide() {
+      keepOpen();
+      cancelAnimationFrame(frame);
+      preview.classList.remove("is-visible");
+      preview.hidden = true;
+      active = null;
+    }
+
+    function hideSoon() {
+      keepOpen();
+      timer = window.setTimeout(hide, 140);
+    }
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      if (link === preview) continue;
+
+      const linkInfo = getInfoForLink(link, map);
+      if (!linkInfo) continue;
+
+      const info = linkInfo;
+      decorateLink(link);
+      let touch = false;
+
+      function show(x: number, y: number) {
+        keepOpen();
+        cancelAnimationFrame(frame);
+        active = link;
+        setDestination(preview, link, info);
+        fillPreview(preview, info);
+        preview.hidden = false;
+        positionPreview(preview, x, y);
+        frame = requestAnimationFrame(() => {
+          preview.classList.add("is-visible");
+          positionPreview(preview, x, y);
+        });
+      }
+
+      function showAtLink() {
+        const bounds = link.getBoundingClientRect();
+        show(bounds.left + bounds.width / 2, bounds.bottom);
+      }
+
+      link.addEventListener("pointerenter", (event) => {
+        if (hover.matches && event.pointerType !== "touch") show(event.clientX, event.clientY);
+      });
+      link.addEventListener(
+        "pointermove",
+        (event) => {
+          if (hover.matches && active === link) {
+            positionPreview(preview, event.clientX, event.clientY);
+          }
+        },
+        { passive: true },
+      );
+      link.addEventListener("pointerleave", (event) => {
+        const nextTarget = event.relatedTarget;
+        const isEnteringPreview = nextTarget instanceof Node && preview.contains(nextTarget);
+
+        if (active === link && !isEnteringPreview) hideSoon();
+      });
+      link.addEventListener("focus", () => {
+        if (link.matches(":focus-visible")) showAtLink();
+      });
+      link.addEventListener("blur", () => {
+        if (active === link) hideSoon();
+      });
+      link.addEventListener("pointerdown", (event) => {
+        touch = event.pointerType === "touch";
+      });
+      link.addEventListener("click", (event) => {
+        const opensOnTouch = event.detail > 0 && (touch || coarse.matches);
+        if (!opensOnTouch) {
+          hide();
+          return;
+        }
+
+        event.preventDefault();
+        showAtLink();
+      });
+    }
+
+    preview.addEventListener("pointerenter", keepOpen);
+    preview.addEventListener("focus", keepOpen);
+    preview.addEventListener("pointerleave", (event) => {
+      const nextTarget = event.relatedTarget;
+      const isReturningToLink = nextTarget instanceof Node && active?.contains(nextTarget);
+
+      if (!isReturningToLink) hideSoon();
+    });
+    document.addEventListener("click", ({ target }) => {
+      if (!active || !(target instanceof Node)) return;
+
+      const isOutsidePreview = !active.contains(target) && !preview.contains(target);
+      if (isOutsidePreview) hide();
+    });
+  }
+
+  mountPreview();
+</script>
+
+<style>
+  .youtube-hover-preview {
+    position: fixed;
+    z-index: 1200;
+    display: block;
+    width: min(320px, calc(100vw - 24px));
+    box-sizing: border-box;
+    padding: 12px;
+    border-radius: 16px;
+    color: var(--page-text);
+    background: linear-gradient(to bottom, #fff, #f9f9f9);
+    box-shadow:
+      0 4px 6px -1px #0000001a,
+      0 2px 4px -1px #0000000f,
+      0 0 0 1px #0000000d;
+    opacity: 0;
+    pointer-events: auto;
+    text-decoration: none;
+    transform: translateY(4px);
+    transition:
+      opacity 150ms ease,
+      transform 150ms ease;
+  }
+
+  .youtube-hover-preview[hidden] {
+    display: none;
+  }
+  .youtube-hover-preview.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .youtube-hover-preview:focus-visible {
+    outline: 2px solid #d22;
+    outline-offset: 3px;
+  }
+
+  :global(html.dark) .youtube-hover-preview {
+    background: linear-gradient(to bottom, #27292a, #1f2122);
+    box-shadow:
+      0 4px 6px -1px #0003,
+      0 2px 4px -1px #0000001a,
+      0 0 0 1px #ffffff0d;
+  }
+
+  .preview-media,
+  .preview-placeholder {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgb(0 0 0 / 5%);
+  }
+
+  .preview-media[hidden],
+  .preview-placeholder[hidden] {
+    display: none;
+  }
+  .preview-media {
+    aspect-ratio: 16 / 9;
+  }
+  .preview-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .preview-placeholder {
+    box-sizing: border-box;
+    gap: 0;
+    padding: 16px;
+    color: rgb(0 0 0 / 60%);
+    font-size: 14px;
+  }
+  :global(html.dark) .preview-placeholder {
+    background: rgb(255 255 255 / 10%);
+    color: rgb(255 255 255 / 70%);
+  }
+  .preview-information {
+    padding: 12px 4px 0;
+  }
+  .preview-information h3 {
+    display: -webkit-box;
+    margin: 0 0 12px;
+    overflow: hidden;
+    color: var(--page-text);
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .preview-channel-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .preview-channel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview-youtube-badge {
+    flex-shrink: 0;
+    background: #f00;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-family: var(--font-serif);
+    font-weight: 500;
+  }
+  .preview-detail {
+    flex-shrink: 0;
+    margin-left: auto;
+    white-space: nowrap;
+    padding: 2px 4px;
+    border-radius: 4px;
+    color: #fff;
+    background: #000c;
+    font-family: var(--font-serif);
+    font-size: 12px;
+  }
+  .preview-information .preview-detail {
+    display: inline-block;
+  }
+  .preview-information .preview-detail[hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .youtube-hover-preview {
+      transition: none;
+    }
+  }
+</style>

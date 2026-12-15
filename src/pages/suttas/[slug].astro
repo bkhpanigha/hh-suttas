@@ -1,0 +1,100 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SuttaArticle from "../../components/features/suttas/article/SuttaArticle.astro";
+import { loadSutta, suttaCatalog } from "@lib/features/suttas";
+import { getSuttaYoutubePreviews } from "@lib/features/youtube/catalog";
+
+export function getStaticPaths() {
+  return Object.keys(suttaCatalog).map((slug) => ({
+    params: { slug },
+    props: { slug },
+  }));
+}
+
+const { slug } = Astro.props;
+const content = loadSutta(slug);
+
+if (!content) throw new Error(`Unknown sutta: ${slug}`);
+
+const youtubePreviews = getSuttaYoutubePreviews(content);
+---
+
+<BaseLayout
+  title={`${content.meta.id}: ${content.meta.title}`}
+  description={content.meta.description ?? content.meta.title}
+  youtubePreviews={youtubePreviews}><SuttaArticle content={content} /></BaseLayout
+>
+<script>
+  import { normalizePassageRange } from "@lib/features/passage";
+
+  function showPassage() {
+    const article = document.getElementById("sutta");
+    if (!article) return;
+
+    article
+      .querySelectorAll(".linked-passage")
+      .forEach((element) => element.classList.remove("linked-passage"));
+
+    let anchor: string;
+    try {
+      anchor = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+
+    if (!anchor) return;
+
+    const [target, ...options] = anchor.split("~");
+    const [first, last] = normalizePassageRange(target).split("_");
+    const start = document.getElementById(first);
+    if (!start || !article.contains(start)) return;
+
+    start.scrollIntoView({ block: "start" });
+
+    if (options.includes("no-highlight")) return;
+    if (!start.matches(".segment")) return;
+
+    const segments = Array.from(article.querySelectorAll(".segment[id]"));
+    const startIndex = segments.indexOf(start);
+    const endIndex = last ? segments.findIndex((element) => element.id === last) : startIndex;
+
+    if (startIndex < 0 || endIndex < startIndex) return;
+
+    segments
+      .slice(startIndex, endIndex + 1)
+      .forEach((element) => element.classList.add("linked-passage"));
+  }
+
+  function mountPassage() {
+    if (!document.getElementById("sutta")) return;
+
+    const href = location.href;
+    void document.fonts.ready.then(() => {
+      if (location.href === href) showPassage();
+    });
+
+    window.addEventListener("hashchange", showPassage);
+    window.addEventListener("popstate", showPassage);
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')) {
+      const isCurrentPage =
+        link.origin === location.origin &&
+        link.pathname === location.pathname &&
+        link.search === location.search;
+
+      if (!link.hash || !isCurrentPage) continue;
+
+      link.addEventListener("click", (event) => {
+        const isModifiedClick = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+        const opensElsewhere = link.target && link.target !== "_self";
+        const isOrdinaryClick = !event.defaultPrevented && event.button === 0 && !isModifiedClick;
+
+        if (!isOrdinaryClick || link.hasAttribute("download") || opensElsewhere) return;
+
+        if (link.href === location.href) showPassage();
+      });
+    }
+  }
+
+  mountPassage();
+</script>

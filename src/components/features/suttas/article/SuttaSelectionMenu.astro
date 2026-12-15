@@ -1,0 +1,237 @@
+<div
+  class="selection-menu"
+  data-selection-menu
+  role="group"
+  aria-label="Selected text actions"
+  hidden
+>
+  <button type="button" data-copy-selection-link>Copy link</button>
+  <span class="selection-divider" aria-hidden="true"></span>
+  <button type="button" data-bookmark-selection>Bookmark</button>
+  <span class="selection-status" role="status" data-selection-status></span>
+</div>
+
+<script>
+  const htmlExtensionPattern = /\.html$/;
+
+  function clipRange(range: Range, element: Element): Range | null {
+    if (!range.intersectsNode(element)) return null;
+
+    const bounds = document.createRange();
+    bounds.selectNodeContents(element);
+    const clipped = range.cloneRange();
+
+    if (clipped.compareBoundaryPoints(Range.START_TO_START, bounds) < 0) {
+      clipped.setStart(bounds.startContainer, bounds.startOffset);
+    }
+    if (clipped.compareBoundaryPoints(Range.END_TO_END, bounds) > 0) {
+      clipped.setEnd(bounds.endContainer, bounds.endOffset);
+    }
+
+    return clipped;
+  }
+
+  function selectedPassage(body: HTMLElement) {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+
+    const selected = selection.getRangeAt(0);
+    const range = clipRange(selected, body);
+    const text = selected.toString().trim();
+
+    if (!text || !range || range.toString().trim() !== text) return null;
+
+    const ids = [];
+    for (const segment of body.querySelectorAll(".segment[id]")) {
+      if (!clipRange(range, segment)?.toString().trim()) continue;
+
+      const visible = Array.from(segment.querySelectorAll(".eng-lang, .pli-lang")).some(
+        (language) => language.textContent?.trim() && language.getClientRects().length > 0,
+      );
+      if (visible) ids.push(segment.id);
+    }
+
+    if (!ids.length) return null;
+
+    const url = new URL(location.href);
+    url.pathname = url.pathname.replace(htmlExtensionPattern, "");
+    url.hash = ids.length === 1 ? ids[0] : `${ids[0]}_${ids.at(-1)}`;
+    return { range, url: url.href };
+  }
+
+  function positionMenu(menu: HTMLElement, range: Range) {
+    const visible = Array.from(range.getClientRects()).filter(
+      (rect) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight,
+    );
+    if (!visible.length) return;
+
+    menu.hidden = false;
+
+    const first = visible[0];
+    const last = visible[visible.length - 1];
+    const bounds = menu.getBoundingClientRect();
+    const gap = 8;
+    const headerBottom =
+      document.getElementById("top-buttons")?.getBoundingClientRect().bottom ?? 0;
+    const minTop = Math.max(0, headerBottom) + gap;
+    const above = first.top - bounds.height - gap;
+    const top = above >= minTop ? above : last.bottom + gap;
+    const left = first.left + (first.width - bounds.width) / 2;
+
+    menu.style.top = `${Math.max(minTop, Math.min(top, innerHeight - bounds.height - gap))}px`;
+    menu.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - bounds.width - gap))}px`;
+  }
+
+  function mountSelectionMenu(menu: HTMLElement, body: HTMLElement) {
+    let pointerDown = false;
+    let touchSelection = false;
+    let timer = 0;
+    let selectedUrl = "";
+
+    const copyButton = menu.querySelector<HTMLButtonElement>("[data-copy-selection-link]")!;
+    const status = menu.querySelector<HTMLElement>("[data-selection-status]")!;
+
+    function hide() {
+      window.clearTimeout(timer);
+      menu.hidden = true;
+    }
+
+    function show() {
+      hide();
+      if (pointerDown) return;
+
+      const passage = selectedPassage(body);
+      if (!passage) return;
+
+      selectedUrl = passage.url;
+      copyButton.textContent = "Copy link";
+      status.textContent = "";
+      positionMenu(menu, passage.range);
+    }
+
+    function scheduleShow() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(show, touchSelection ? 300 : 0);
+    }
+
+    document.addEventListener("pointerdown", (event) => {
+      if (menu.contains(event.target as Node)) {
+        if (event.pointerType === "mouse") event.preventDefault();
+        return;
+      }
+
+      pointerDown = true;
+      touchSelection = event.pointerType === "touch";
+      hide();
+    });
+    document.addEventListener("pointerup", () => {
+      pointerDown = false;
+      scheduleShow();
+    });
+    document.addEventListener("pointercancel", () => {
+      pointerDown = false;
+      hide();
+    });
+    document.addEventListener("selectionchange", () => {
+      if (menu.contains(document.activeElement)) return;
+      hide();
+      if (!pointerDown) scheduleShow();
+    });
+    window.addEventListener("blur", () => {
+      pointerDown = false;
+      hide();
+    });
+    document.addEventListener(
+      "scroll",
+      (event) => {
+        if (!(event.target instanceof Node) || !menu.contains(event.target)) hide();
+      },
+      { capture: true, passive: true },
+    );
+    window.addEventListener("resize", hide);
+    menu.addEventListener("focusout", (event) => {
+      if (!menu.contains(event.relatedTarget as Node | null)) hide();
+    });
+
+    copyButton.addEventListener("click", async () => {
+      const url = selectedUrl;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        copyButton.textContent = "Try again";
+        status.textContent = "Could not copy the link. Please try again.";
+        return;
+      }
+
+      if (selectedUrl !== url) return;
+
+      copyButton.textContent = "Copied";
+      status.textContent = "Link copied";
+    });
+    menu
+      .querySelector("[data-bookmark-selection]")!
+      .addEventListener("click", () => window.alert("TODO"));
+  }
+
+  const menu = document.querySelector<HTMLElement>("[data-selection-menu]");
+  const body = document.getElementById("sutta")?.querySelector<HTMLElement>("[data-sutta-body]");
+  if (menu && body) mountSelectionMenu(menu, body);
+</script>
+
+<style>
+  .selection-menu {
+    position: fixed;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    max-width: calc(100vw - 1rem);
+    box-sizing: border-box;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 0.5rem;
+    background: var(--sidebar-background);
+    color: var(--sidebar-text);
+    box-shadow: 0 0.2rem 0.75rem #0003;
+    font-family: var(--font-sans);
+  }
+  .selection-menu[hidden] {
+    display: none;
+  }
+  .selection-divider {
+    align-self: stretch;
+    width: 1px;
+    margin-block: var(--space-1);
+    background: currentColor;
+    opacity: 0.45;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--sidebar-text-hover);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--page-link);
+    outline-offset: -2px;
+  }
+  .selection-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

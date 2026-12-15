@@ -1,0 +1,106 @@
+---
+import NavigationLinks from "./NavigationLinks.astro";
+import Icon from "../ui/Icon.astro";
+import { feedbackHref, supportHref, translationsEpubHref } from "@lib/links";
+---
+
+<aside id="left-sidebar" class="sidebar left-sidebar">
+  <button
+    id="left-sidebar-toggle"
+    class="sidebar-toggle left"
+    type="button"
+    aria-label="Toggle navigation sidebar"
+  >
+    <Icon name="chevron" size={16} />
+  </button>
+  <section class="section">
+    <nav aria-label="Main navigation" class="sidebar-nav">
+      <NavigationLinks sidebar />
+    </nav>
+  </section>
+  <hr class="sidebar-divider" />
+  <section class="section">
+    <h4 class="title downloads-title">Downloads</h4><a
+      class="icon-button"
+      href={translationsEpubHref}
+      download
+    >
+      <Icon name="download" size={20} /><span>Suttas eBook</span>
+    </a>
+  </section>
+  <footer class="bottom-section">
+    <nav class="actions" aria-label="External links">
+      <a href={supportHref} target="_blank" rel="noreferrer">→ Support us</a>
+      <a href={feedbackHref} target="_blank" rel="noreferrer">→ Give feedback</a>
+      <a href="https://hillsidehermitage.org" target="_blank" rel="noreferrer">
+        → Hillside Hermitage
+      </a>
+    </nav>
+    <div class="links-area" data-no-youtube-preview>
+      <a
+        href="https://www.youtube.com/channel/UCKejmWAt_kNpRMq5gQEGAqw"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="YouTube"
+      >
+        <Icon name="youtube" size={30} />
+      </a><a
+        href="https://t.me/s/HillsideHermitage"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Telegram"
+      >
+        <Icon name="telegram" size={30} />
+      </a><a
+        href="https://github.com/bkhpanigha/hh-suttas"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="GitHub"
+      >
+        <Icon name="github" size={30} />
+      </a>
+    </div>
+  </footer>
+</aside>
+<script>
+  import { toggleSidebar } from "@lib/features/settings";
+
+  document
+    .getElementById("left-sidebar-toggle")
+    ?.addEventListener("click", () => toggleSidebar("left"));
+</script>
+<style>
+  .sidebar-divider {
+    width: 100%;
+    margin: -0.75rem 0;
+    border: 0;
+    border-top: 1px solid var(--sidebar-border);
+  }
+  .left-sidebar .section .downloads-title {
+    padding: 0.75rem 0.75rem 0.375rem;
+    color: var(--sidebar-title);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.09em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+  .links-area {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    justify-content: left;
+    align-items: center;
+    min-height: 45px;
+  }
+  .links-area a {
+    display: flex;
+    transition: all ease 0.5s;
+  }
+  @media (max-width: 1000px) {
+    .left-sidebar {
+      display: none;
+    }
+  }
+</style>

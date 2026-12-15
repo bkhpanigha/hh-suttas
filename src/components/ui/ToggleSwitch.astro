@@ -1,0 +1,112 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  id: string;
+  label: string;
+  name: string;
+  checked?: boolean;
+  disabled?: boolean;
+}
+
+const { id, label, name, checked = false, disabled = false } = Astro.props;
+---
+
+<label class="settings-toggle" for={id}>
+  <span class="toggle-label">{label}</span>
+  <span class="toggle-control">
+    <input class="toggle-input" id={id} type="checkbox" {name} {checked} {disabled} />
+    <span class="toggle-track">
+      <span class="toggle-thumb">
+        <span class="toggle-check"><Icon name="check" size={14} /></span>
+      </span>
+    </span>
+  </span>
+</label>
+<style>
+  .settings-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 32px;
+    padding-block: 4px;
+    color: var(--sidebar-text);
+    cursor: pointer;
+  }
+  .toggle-label {
+    font: inherit;
+    line-height: 1.4;
+  }
+  .toggle-control {
+    display: inline-flex;
+    position: relative;
+    flex: none;
+  }
+  .toggle-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+  .toggle-track {
+    position: relative;
+    display: block;
+    width: 50px;
+    height: 24px;
+    border-radius: 12px;
+    background: gray;
+    transition: background-color 0.3s;
+  }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.3s;
+  }
+  .toggle-check {
+    display: none;
+    place-items: center;
+    color: #176b2b;
+  }
+  .toggle-input:checked + .toggle-track {
+    background: green;
+  }
+  .toggle-input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(26px);
+  }
+  .toggle-input:checked + .toggle-track .toggle-check {
+    display: grid;
+  }
+  .toggle-input:focus-visible + .toggle-track {
+    outline: 3px solid color-mix(in srgb, var(--gold), transparent 45%);
+    outline-offset: 3px;
+  }
+  .settings-toggle:hover .toggle-label {
+    color: CanvasText;
+  }
+  .settings-toggle:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .settings-toggle:has(input:disabled):hover .toggle-label {
+    color: var(--sidebar-text);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toggle-track,
+    .toggle-thumb {
+      transition: none;
+    }
+  }
+</style>

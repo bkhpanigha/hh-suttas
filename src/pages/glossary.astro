@@ -1,0 +1,63 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeading from "../components/ui/PageHeading.astro";
+import { centeredVersePattern, renderMarkdown } from "@lib/markdown";
+import glossaryData from "../../glossary.json";
+
+async function renderGlossaryDefinition(markdown: string) {
+  const parts = markdown.replaceAll("\\n", "\n").split(centeredVersePattern);
+
+  const rendered = await Promise.all(
+    parts.map(async (part, index) => {
+      const html = await renderMarkdown(part.trim());
+      return index % 2 === 1 ? `<div class="centered-verse">${html}</div>` : html;
+    }),
+  );
+
+  return rendered.join("\n");
+}
+
+const glossary = Object.entries((glossaryData as { glossary: Record<string, string> }).glossary);
+const renderedGlossary = await Promise.all(
+  glossary.map(async ([term, definition]) => ({
+    term,
+    definition: await renderGlossaryDefinition(definition),
+  })),
+);
+---
+
+<BaseLayout title="Glossary | Hillside Hermitage Sutta Translations">
+  <PageHeading title="Glossary" />
+  <div id="glossary-entries">
+    {
+      renderedGlossary.map(({ term, definition }) => (
+        <article class="glossary-item">
+          <>
+            <h2>{term}</h2>
+            <div class="definition" set:html={definition} />
+          </>
+        </article>
+      ))
+    }
+  </div>
+</BaseLayout>
+<style>
+  .glossary-item {
+    margin: 24px 0;
+  }
+  .glossary-item:first-child {
+    margin-top: 2rem;
+  }
+  .glossary-item h2 {
+    font-size: 1.4rem;
+    font-style: italic;
+  }
+  .definition :global(.centered-verse) {
+    display: block;
+    margin: 0;
+    text-align: center;
+  }
+  .definition :global(p) {
+    margin: 16px 0 24px;
+  }
+</style>

@@ -1,0 +1,170 @@
+---
+import Icon from "../ui/Icon.astro";
+import Settings from "../features/settings/Settings.astro";
+---
+
+<aside id="right-sidebar" class="sidebar right-sidebar">
+  <section class="section">
+    <div class="sidebar-heading">
+      <h2 class="title">Settings</h2><button
+        id="right-sidebar-toggle"
+        class="sidebar-toggle right"
+        type="button"
+        aria-label="Toggle settings sidebar"
+      >
+        <Icon name="chevron" size={16} />
+      </button>
+    </div>
+    <div class="settings">
+      <Settings location="sidebar" />
+      <section class="settings-actions">
+        <button id="shortcuts-button" class="icon-button" type="button" data-open-shortcuts>
+          <Icon name="keyboard" size={24} /><span>Shortcuts</span><kbd>K</kbd>
+        </button>
+        <button id="resetButton" class="icon-button" type="button" data-reset-settings>
+          <Icon name="reset" size={22.4} /><span>Reset</span>
+        </button>
+      </section>
+    </div>
+  </section>
+</aside>
+<dialog id="shortcuts-dialog" class="modal-content" aria-labelledby="shortcuts-title">
+  <div class="modal-heading">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2><button
+      class="close-btn"
+      type="button"
+      data-close-shortcuts
+      aria-label="Close"
+    >
+      <Icon name="close" />
+    </button>
+  </div>
+  <ul class="shortcuts-list">
+    <li><kbd>K</kbd> Show keyboard shortcuts</li><li>
+      <kbd>Q</kbd> Quiet mode
+    </li><li><kbd>F</kbd> Fullscreen</li><li>
+      <kbd>D</kbd> Toggle dark mode
+    </li><li><kbd>P</kbd> Toggle Pali</li><li>
+      <kbd>S</kbd> Toggle side by side
+    </li>
+  </ul>
+</dialog>
+
+<script>
+  import { resetSettings, toggleSidebar } from "@lib/features/settings";
+
+  function mountShortcutsDialog(dialog: HTMLDialogElement) {
+    document
+      .getElementById("shortcuts-button")
+      ?.addEventListener("click", () => dialog.showModal());
+
+    dialog.querySelector("[data-close-shortcuts]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      const isOutsideDialog =
+        event.clientX < left ||
+        event.clientX > right ||
+        event.clientY < top ||
+        event.clientY > bottom;
+
+      if (isOutsideDialog) dialog.close();
+    });
+  }
+
+  document
+    .getElementById("right-sidebar-toggle")
+    ?.addEventListener("click", () => toggleSidebar("right"));
+  document.getElementById("resetButton")?.addEventListener("click", resetSettings);
+
+  const dialog = document.getElementById("shortcuts-dialog");
+  if (dialog instanceof HTMLDialogElement) mountShortcutsDialog(dialog);
+</script>
+<style>
+  dialog {
+    border: 0;
+    color: var(--sidebar-text);
+  }
+  dialog::backdrop {
+    background: var(--modal-background-color);
+  }
+  .right-sidebar > .section {
+    margin-top: 9px;
+  }
+  .sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .right-sidebar .sidebar-toggle {
+    top: calc(var(--sidebar-padding) + 9px);
+  }
+  .sidebar-heading > .title {
+    padding: 0.25rem 0.75rem;
+    color: var(--sidebar-text);
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+  .settings-actions {
+    display: flex;
+    flex-direction: column;
+  }
+  .settings-actions .icon-button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: transparent;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: normal;
+    text-align: left;
+    cursor: pointer;
+  }
+  .settings-actions .icon-button:hover {
+    background-color: var(--sidebar-text-hover);
+  }
+  .settings-actions .icon-button span {
+    flex: 1;
+  }
+  .settings-actions kbd {
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 0.25rem;
+  }
+  .modal-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-heading h2 {
+    margin: 0;
+  }
+  .close-btn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+    cursor: pointer;
+  }
+  .close-btn:hover {
+    background: var(--sidebar-border);
+  }
+  @media (max-width: 1000px) {
+    .right-sidebar {
+      display: none;
+    }
+  }
+</style>

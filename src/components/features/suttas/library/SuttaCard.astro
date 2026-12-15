@@ -1,0 +1,39 @@
+---
+import type { SuttaMeta } from "@lib/features/suttas";
+import { getSuttaHref } from "@lib/features/suttas";
+
+interface Props {
+  slug: string;
+  sutta: SuttaMeta;
+  compact?: boolean;
+}
+
+const { slug, sutta, compact = false } = Astro.props;
+
+const filterText = [slug, sutta.id, sutta.title, sutta.pali_title, sutta.heading, sutta.description]
+  .filter(Boolean)
+  .join(" ");
+---
+
+<li class:list={["sutta-card", { compact }]} data-sutta-item data-filter-text={filterText}>
+  <a href={getSuttaHref(slug)}>
+    <div class="sutta-card-content">
+      <div class="sutta-card-top">
+        <div class="sutta-title">{sutta.id} — {sutta.title}</div>{
+          sutta.heading && <div class="sutta-card-heading">{sutta.heading}</div>
+        }
+      </div>
+      <div class="sutta-card-bottom"><div class="sutta-pali-title">{sutta.pali_title}</div></div>
+      {
+        sutta.description && !compact && (
+          <>
+            <>
+              <hr class="sutta-card-divider" />
+              <div class="sutta-card-description" set:html={sutta.description} />
+            </>
+          </>
+        )
+      }
+    </div>
+  </a>
+</li>

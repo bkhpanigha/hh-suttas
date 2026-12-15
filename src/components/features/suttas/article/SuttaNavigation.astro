@@ -1,0 +1,87 @@
+---
+import { getSuttaHref, suttaCatalog } from "@lib/features/suttas";
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const suttaSlugs = Object.keys(suttaCatalog);
+const currentIndex = suttaSlugs.indexOf(slug);
+
+const previous = currentIndex > 0 ? suttaCatalog[suttaSlugs[currentIndex - 1]] : undefined;
+const next =
+  currentIndex >= 0 && currentIndex < suttaSlugs.length - 1
+    ? suttaCatalog[suttaSlugs[currentIndex + 1]]
+    : undefined;
+---
+
+<nav class="sutta-navigation" aria-label="Sutta navigation">
+  <div class="previous-slot">
+    {
+      previous && (
+        <a
+          href={getSuttaHref(suttaSlugs[currentIndex - 1])}
+          aria-label={`Previous: ${previous.id}: ${previous.title}`}
+        >
+          ←{" "}
+          <span>
+            {previous.id}: {previous.title}
+          </span>
+        </a>
+      )
+    }
+  </div>
+  <a class="library-link" href="/">Library</a>
+  <div class="next-slot">
+    {
+      next && (
+        <a
+          href={getSuttaHref(suttaSlugs[currentIndex + 1])}
+          aria-label={`Next: ${next.id}: ${next.title}`}
+        >
+          <span>
+            {next.id}: {next.title}
+          </span>{" "}
+          →
+        </a>
+      )
+    }
+  </div>
+</nav>
+
+<style>
+  .sutta-navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sidebar-border);
+  }
+  .previous-slot {
+    min-width: 0;
+    justify-self: start;
+  }
+  .library-link {
+    justify-self: center;
+    align-self: center;
+  }
+  .next-slot {
+    min-width: 0;
+    justify-self: end;
+    text-align: right;
+  }
+  .previous-slot span,
+  .next-slot span {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 500px) {
+    .sutta-navigation {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 0.4rem;
+      font-size: 0.9rem;
+    }
+  }
+</style>

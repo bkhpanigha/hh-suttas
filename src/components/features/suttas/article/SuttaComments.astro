@@ -1,0 +1,62 @@
+---
+interface SuttaComment {
+  segment: string;
+  number: number;
+  html: string;
+}
+
+interface Props {
+  comments: SuttaComment[];
+}
+
+const { comments } = Astro.props;
+
+const singleParagraphPattern = /^\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>\s*$/;
+
+function inlineSingleParagraph(html: string) {
+  return html.replace(singleParagraphPattern, "$1");
+}
+---
+
+{
+  comments.length > 0 && (
+    <section class="sutta-comments" aria-labelledby="comments-heading">
+      <h3 id="comments-heading">Comments</h3>
+      {comments.map(({ segment, number, html }) => (
+        <div class="sutta-comment" id={`comment${number}`}>
+          {number}: <Fragment set:html={inlineSingleParagraph(html)} />
+          <a
+            class="return-to-text"
+            href={`#${segment}~no-highlight`}
+            aria-label="Return to cited passage"
+          >
+            ↩
+          </a>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  .sutta-comments {
+    margin-top: 2.5rem;
+  }
+  .sutta-comments h3 {
+    margin: 1.25rem 0 0.75rem;
+    font-size: 1.17rem;
+    color: var(--page-text);
+  }
+  .sutta-comment {
+    margin: 0.65rem 0;
+    scroll-margin-top: 5rem;
+  }
+  .return-to-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.35em;
+    vertical-align: -0.15em;
+    white-space: nowrap;
+  }
+</style>

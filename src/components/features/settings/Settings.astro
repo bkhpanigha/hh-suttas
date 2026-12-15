@@ -1,0 +1,71 @@
+---
+import ToggleSwitch from "../../ui/ToggleSwitch.astro";
+
+interface Props {
+  location: "sidebar" | "mobile";
+}
+
+const { location } = Astro.props;
+---
+
+<div data-reader-settings={location}>
+  <section class="settings-group">
+    <h3 class="title">General</h3>
+    <ToggleSwitch id={`theme-${location}`} name="theme" label="Dark mode" />
+  </section>
+  <section class="settings-group">
+    <h3 class="title">Suttas</h3>
+    <ToggleSwitch id={`pali-${location}`} name="pali" label="Show Pali" />
+    <ToggleSwitch
+      id={`side-by-side-${location}`}
+      name="sideBySide"
+      label="Show side by side"
+      disabled
+    />
+  </section>
+</div>
+
+<script>
+  import { changeSetting, isReaderSetting } from "@lib/features/settings";
+
+  for (const group of document.querySelectorAll("[data-reader-settings]")) {
+    group.addEventListener("change", ({ target }) => {
+      if (!(target instanceof HTMLInputElement) || !isReaderSetting(target.name)) return;
+
+      changeSetting(target.name, target.checked);
+    });
+  }
+</script>
+
+<style>
+  :global(html.ui-state-restoring)
+    [data-reader-settings]:not([data-settings-ready])
+    :global(.toggle-control) {
+    visibility: hidden;
+  }
+  [data-reader-settings] {
+    display: contents;
+  }
+  .settings-group {
+    padding: 0.75rem 0 0.625rem;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .settings-group > .title {
+    padding: 0 0.75rem;
+    margin: 0 0 0.25rem;
+    color: var(--sidebar-title);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.09em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+  [data-reader-settings="mobile"] .settings-group {
+    padding: 0.25rem 0 0.625rem;
+  }
+  [data-reader-settings="mobile"] h3.title {
+    padding: 0;
+    line-height: 1.5;
+  }
+</style>

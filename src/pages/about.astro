@@ -1,0 +1,76 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeading from "../components/ui/PageHeading.astro";
+import { feedbackHref, supportHref } from "@lib/links";
+---
+
+<BaseLayout
+  title="About | Hillside Hermitage Sutta Translations"
+  description="About the Hillside Hermitage Sutta Translations project."
+>
+  <section class="about-content">
+    <PageHeading title="About" />
+    <p>
+      Important terms and expressions in the Pali Suttas are sometimes misrepresented in existing
+      translations. Unless readers habitually compare different translations to identify
+      discrepancies, they may unknowingly incorporate these inaccuracies into their understanding of
+      the texts.
+    </p>
+
+    <p>For example:</p>
+    <ol>
+      <li>
+        <strong>Yoniso manasikāra</strong> is frequently translated as “appropriate” or “wise” attention,
+        ignoring the literal meaning of <em>yoniso</em>. Yet this expression captures a core element
+        of the practice that is the direct precursor to Right View (<a
+          href="/suttas/mn2#mn2:3.1_mn2:3.3"
+          set:text="MN 2"
+        />;
+        <a href="/suttas/sn45.55">SN 45.55</a>;
+        <a href="/suttas/mn43#mn43:13.2_mn43:13.4">MN 43</a>).
+      </li>
+    </ol>
+    <p>The two aims of this site are:</p>
+    <ol>
+      <li>
+        Providing plain translations of the Suttas that highlight how the original text often lacks
+        widely ingrained layers of interpretation over key terms—even if this makes the standalone
+        English text bland or even confusing compared to more interpretive translations.
+      </li>
+      <li>
+        Clarifying the Hillside Hermitage interpretation of the practice in light of the Suttas. For
+        this purpose, elaborations, references, and related discussions from the
+        <a href="https://www.youtube.com/c/HillsideHermitage">Hillside Hermitage YouTube channel</a>
+        appear in comments marked with a blue asterisk (<span class="comment">*</span>), thereby
+        keeping the translation itself as plain as possible.
+      </li>
+    </ol>
+    <p>
+      The translations are a work in progress and are sometimes updated as time goes by. Feedback on
+      the site is welcome via the
+      <a href={feedbackHref} target="_blank">Feedback form</a>.
+    </p>
+
+    <p>— <em>Bhikkhu Anīgha</em></p>
+
+    <h2>Usage</h2>
+    <h3>Pages</h3>
+    <ul>
+      <li>Home: Browse all available suttas with the option to filter by citation or title.</li>
+      <li>Search: Search within suttas using various parameters.</li>
+      <li>Bookmarks: Save highlighted sutta passages for easy return.</li>
+      <li>Glossary: Explore key Pāli terms with in-depth explanations.</li>
+    </ul>
+    <h2>Support</h2>
+    <p>If you wish to support Hillside Hermitage, you are very welcome to do so via:</p>
+    <p>
+      <a
+        href={supportHref}
+        target="_blank"
+        class="box-button green"
+        style="max-width: 200px; color: white"
+        set:text="Support us"
+      />
+    </p>
+  </section>
+</BaseLayout>

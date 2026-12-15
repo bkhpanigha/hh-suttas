@@ -1,0 +1,112 @@
+---
+interface Tab {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  id: string;
+  label: string;
+  tabs: Tab[];
+  initialTab?: string;
+}
+
+const { id, label, tabs, initialTab = tabs[0]?.id } = Astro.props;
+---
+
+<div id={id} class="tab-switcher" data-tab-switcher data-initial-tab={initialTab}>
+  <div class="tab-list" role="tablist" aria-label={label}>
+    {
+      tabs.map((tab) => (
+        <button
+          id={`${id}-tab-${tab.id}`}
+          type="button"
+          role="tab"
+          aria-controls={`${id}-panel-${tab.id}`}
+          aria-selected={tab.id === initialTab ? "true" : "false"}
+          class:list={{ active: tab.id === initialTab }}
+          data-tab={tab.id}
+        >
+          {tab.label}
+        </button>
+      ))
+    }
+  </div>
+  <slot />
+</div>
+
+<script>
+  function mountTabSwitcher(root: HTMLElement) {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-tab-panel]"));
+    if (!buttons.length || !panels.length) return;
+
+    function activate(activeButton: HTMLButtonElement) {
+      const activeTab = activeButton.dataset.tab;
+      buttons.forEach((button) => {
+        const selected = button === activeButton;
+        button.setAttribute("aria-selected", String(selected));
+        button.classList.toggle("active", selected);
+      });
+
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.tabPanel !== activeTab;
+      });
+    }
+
+    for (const button of buttons) {
+      button.addEventListener("click", () => activate(button));
+    }
+
+    const initialButton =
+      buttons.find((button) => button.dataset.tab === root.dataset.initialTab) ?? buttons[0];
+    activate(initialButton);
+  }
+
+  document
+    .querySelectorAll<HTMLElement>("[data-tab-switcher]")
+    .forEach((root) => mountTabSwitcher(root));
+</script>
+
+<style>
+  .tab-switcher {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .tab-list {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background: var(--control-surface);
+  }
+  .tab-list button {
+    min-width: 7rem;
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 4px;
+    color: var(--control-muted-text);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+  .tab-list button:hover {
+    color: var(--control-active-text);
+  }
+  .tab-list button.active {
+    color: var(--control-active-text);
+    background: var(--control-active-surface);
+    font-weight: 700;
+    box-shadow: 0 1px 3px #0002;
+  }
+  .tab-list button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+</style>

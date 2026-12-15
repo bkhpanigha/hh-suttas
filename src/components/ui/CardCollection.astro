@@ -1,0 +1,48 @@
+---
+interface Props {
+  title: string;
+  collapsible?: boolean;
+  open?: boolean;
+}
+
+const { title, collapsible = false, open = true } = Astro.props;
+---
+
+<section class="card-collection">
+  {
+    collapsible ? (
+      <details open={open}>
+        <summary>{title}</summary>
+        <ul>
+          <slot />
+        </ul>
+      </details>
+    ) : (
+      <>
+        <h2>{title}</h2>
+        <ul>
+          <slot />
+        </ul>
+      </>
+    )
+  }
+</section>
+
+<style>
+  .card-collection h2 {
+    margin: 1.5rem 0;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .card-collection summary {
+    margin: 1.5rem 0;
+    cursor: pointer;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .card-collection ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

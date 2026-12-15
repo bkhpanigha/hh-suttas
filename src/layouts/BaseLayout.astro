@@ -1,0 +1,46 @@
+---
+import "../styles/global.css";
+import AppInitializer from "../components/layout/AppInitializer.astro";
+import Header from "../components/layout/Header.astro";
+import LeftSidebar from "../components/layout/LeftSidebar.astro";
+import RightSidebar from "../components/layout/RightSidebar.astro";
+import YouTubePreview from "../components/features/youtube/YouTubePreview.astro";
+import type { YoutubePreviews } from "@lib/features/youtube/catalog";
+
+interface Props {
+  title?: string;
+  description?: string;
+  youtubePreviews?: YoutubePreviews;
+}
+
+const {
+  title = "Hillside Hermitage Sutta Translations",
+  description = "Sutta translations from Hillside Hermitage.",
+  youtubePreviews = { videos: {}, playlists: {} },
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta property="og:site_name" content="suttas.hillsidehermitage.org" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/jpeg" href="/assets/images/favicon.jpg" />
+    <title>{title}</title>
+    <slot name="head" />
+    <AppInitializer />
+  </head>
+  <body>
+    <Header />
+    <LeftSidebar />
+    <main id="app-content" data-youtube-preview-map={JSON.stringify(youtubePreviews)}>
+      <slot />
+    </main>
+    <RightSidebar />
+    <YouTubePreview />
+  </body>
+</html>

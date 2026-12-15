@@ -1,0 +1,54 @@
+---
+import type { SuttaContent } from "@lib/features/suttas";
+
+interface Props {
+  content: SuttaContent;
+  commentNumbers: Map<string, number>;
+}
+
+const { content, commentNumbers } = Astro.props;
+const segments = Object.entries(content.html);
+---
+
+<div class="sutta-body" data-sutta-body>
+  {
+    segments.map(([id, html]) => {
+      const [opening = "", closing = ""] = html.split("{}");
+      const commentNumber = commentNumbers.get(id);
+      const translation = content.translation[id] ?? "";
+
+      const commentReference = commentNumber
+        ? `<a href="#comment${commentNumber}" class="comment" aria-label="Jump to comment ${commentNumber}">[${commentNumber}]</a>`
+        : "";
+
+      return (
+        <Fragment>
+          <Fragment set:html={opening} />
+          <span class="segment" id={id}>
+            <span class="pli-lang" lang="pi">
+              <span class="passage-text">{content.root[id] ?? ""}</span>
+            </span>
+            <span class="eng-lang" lang="en">
+              <span class="passage-text" set:html={`${translation}${commentReference}`} />
+            </span>
+          </span>
+          <Fragment set:html={closing} />
+        </Fragment>
+      );
+    })
+  }
+</div>
+
+<style>
+  .sutta-body {
+    line-height: 1.5;
+  }
+  .segment {
+    scroll-margin-top: 5rem;
+  }
+  .segment:global(.linked-passage) .passage-text {
+    background: color-mix(in srgb, var(--page-link) 15%, transparent);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+</style>
