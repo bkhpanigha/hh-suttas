@@ -1,0 +1,107 @@
+---
+import Icon from "../../ui/Icon.astro";
+---
+
+<dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+  <div class="dialog-heading">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <button class="close-button" type="button" data-close-shortcuts aria-label="Close">
+      <Icon name="close" />
+    </button>
+  </div>
+  <ul class="shortcuts-list">
+    <li><kbd>K</kbd> Show keyboard shortcuts</li>
+    <li><kbd>Q</kbd> Quiet mode</li>
+    <li><kbd>F</kbd> Fullscreen</li>
+    <li><kbd>D</kbd> Toggle dark mode</li>
+    <li><kbd>P</kbd> Toggle Pali</li>
+    <li><kbd>S</kbd> Toggle side by side</li>
+  </ul>
+</dialog>
+
+<script>
+  function mountShortcutsDialog(dialog: HTMLDialogElement) {
+    dialog.querySelector("[data-close-shortcuts]")?.addEventListener("click", () => dialog.close());
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      const isOutsideDialog =
+        event.clientX < left ||
+        event.clientX > right ||
+        event.clientY < top ||
+        event.clientY > bottom;
+
+      if (isOutsideDialog) dialog.close();
+    });
+  }
+
+  const dialog = document.getElementById("shortcuts-dialog");
+  if (dialog instanceof HTMLDialogElement) mountShortcutsDialog(dialog);
+</script>
+
+<style>
+  dialog {
+    --dialog-shadow: rgba(0, 0, 0, 0.3);
+
+    width: 90%;
+    max-width: 400px;
+    padding: 2rem;
+    border: 0;
+    border-radius: 8px;
+    color: var(--sidebar-text);
+    background: var(--sidebar-background);
+    box-shadow: 0 0 30px var(--dialog-shadow);
+  }
+
+  :global(html.dark) dialog {
+    --dialog-shadow: rgba(0, 0, 0, 0.6);
+  }
+
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  :global(html.dark) dialog::backdrop {
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  .dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dialog-heading h2 {
+    margin: 0;
+  }
+
+  .close-button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding-top: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .close-button:hover {
+    background: var(--sidebar-border);
+  }
+
+  .shortcuts-list {
+    padding-left: 0;
+    list-style-type: none;
+  }
+
+  .shortcuts-list li {
+    margin: 0.4em 0;
+    font-size: 1rem;
+  }
+</style>

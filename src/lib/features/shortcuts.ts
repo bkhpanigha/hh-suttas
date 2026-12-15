@@ -1,6 +1,6 @@
 import { changeSetting, toggleQuietMode } from "./settings";
 
-function toggleShortcutsDialog() {
+export function toggleShortcutsDialog() {
   const dialog = document.getElementById("shortcuts-dialog");
   if (!(dialog instanceof HTMLDialogElement)) return;
 
@@ -13,7 +13,6 @@ function toggleFullscreen() {
     ? document.exitFullscreen?.()
     : document.documentElement.requestFullscreen?.();
   void transition?.catch(() => {
-    // The browser can reject a fullscreen request and leave the current view in place.
     return;
   });
 }

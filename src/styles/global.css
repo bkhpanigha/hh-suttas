@@ -16,7 +16,6 @@
   --light-orange: #ffac1c;
   --orange-yellow: #bd970d;
   --orange-yellow-rgb: 189, 151, 13;
-  --light-gray: #8f8f8f;
   --dark-blue: #3344c3;
   --darker-blue: #1427b3;
   --dark-brown: #3f3234;
@@ -46,11 +45,6 @@
   --sidebar-text: var(--dark-brown);
   --sidebar-text-hover: #e2e2e2;
 
-  --modal-background-color: rgba(0, 0, 0, 0.5);
-  --modal-shadow: rgba(0, 0, 0, 0.3);
-  --modal-icon: var(--light-gray);
-  --modal-icon-hover: black;
-
   --left-sidebar-width: 200px;
   --right-sidebar-width: 250px;
   --sidebar-toggle-width: 30px;
@@ -75,11 +69,6 @@ html.dark {
   --control-border: var(--slate-gray);
   --control-muted-text: #bbb;
   --control-active-text: #fff;
-
-  --modal-background-color: rgba(255, 255, 255, 0.35);
-  --modal-shadow: rgba(0, 0, 0, 0.6);
-  --modal-icon: var(--light-gray);
-  --modal-icon-hover: white;
 }
 
 html {
@@ -863,29 +852,6 @@ html.right-sidebar-is-collapsed .right-sidebar .sidebar-toggle {
   margin-top: 0;
 }
 
-#shortcuts-title {
-  margin-top: 0;
-}
-
-.modal-content {
-  background: var(--sidebar-background);
-  padding: 2rem;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 400px;
-  box-shadow: 0 0 30px var(--modal-shadow);
-}
-
-.shortcuts-list {
-  padding-left: 0;
-  list-style-type: none;
-}
-
-.shortcuts-list li {
-  margin: 0.4em 0;
-  font-size: 1rem;
-}
-
 kbd {
   background: var(--sidebar-border);
   color: var(--sidebar-text);
@@ -893,20 +859,6 @@ kbd {
   padding: 2px 6px;
   font-size: 0.9rem;
   font-family: monospace;
-}
-
-.close-btn {
-  padding-top: 0;
-  height: 20px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--modal-icon);
-  transition: color 0.2s ease;
-}
-
-.close-btn:hover {
-  color: var(--modal-icon-hover);
 }
 
 .youtube-preview-icon {
