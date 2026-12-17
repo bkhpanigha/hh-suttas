@@ -2,7 +2,7 @@
 import ToggleSwitch from "@components/ui/ToggleSwitch.astro";
 
 interface Props {
-  location: "sidebar" | "mobile";
+  location: "sidebar" | "header";
 }
 
 const { location } = Astro.props;
@@ -61,10 +61,10 @@ const { location } = Astro.props;
     line-height: 1.5;
     text-transform: uppercase;
   }
-  [data-reader-settings="mobile"] .settings-group {
+  [data-reader-settings="header"] .settings-group {
     padding: 0.25rem 0 0.625rem;
   }
-  [data-reader-settings="mobile"] h3.title {
+  [data-reader-settings="header"] h3.title {
     padding: 0;
     line-height: 1.5;
   }

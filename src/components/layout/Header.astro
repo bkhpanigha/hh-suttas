@@ -5,45 +5,39 @@ import Settings from "@components/features/settings/Settings.astro";
 import { translationsEpubHref } from "@lib/links";
 ---
 
-<header id="top-buttons" class="mobile-header">
+<header id="top-buttons" class="site-header">
   <a class="brand" href="/" aria-label="Suttas home">
     <Icon name="home" size={19} /><span>Home</span>
   </a>
-  <div class="mobile-actions">
+  <div class="header-actions">
     <button
-      class="mobile-action"
+      class="header-action"
       type="button"
-      data-mobile-panel
-      aria-controls="mobile-navigation"
+      data-panel-toggle
+      aria-controls="header-navigation"
       aria-expanded="false"
     >
       <Icon name="menu" size={19} /><span>Menu</span>
     </button>
     <button
-      class="mobile-action"
+      class="header-action"
       type="button"
-      data-mobile-panel
-      aria-controls="mobile-settings"
+      data-panel-toggle
+      aria-controls="header-settings"
       aria-expanded="false"
     >
       <Icon name="settings" size={19} /><span>Settings</span>
     </button>
   </div>
 </header>
-<nav id="mobile-navigation" class="mobile-menu" data-mobile-menu hidden aria-label="Site menu">
+<nav id="header-navigation" class="header-panel" hidden aria-label="Site menu">
   <NavigationLinks />
   <a href={translationsEpubHref} download>
     <Icon name="download" size={18} /><span>Sutta translations eBook</span>
   </a>
 </nav>
-<section
-  id="mobile-settings"
-  class="mobile-menu settings-menu"
-  data-mobile-settings
-  hidden
-  aria-label="Settings"
->
-  <Settings location="mobile" />
+<section id="header-settings" class="header-panel settings-panel" hidden aria-label="Settings">
+  <Settings location="header" />
   <button class="reset-settings" type="button" data-reset-settings>
     <Icon name="reset" size={17} /><span>Reset settings</span>
   </button>
@@ -51,7 +45,7 @@ import { translationsEpubHref } from "@lib/links";
 <script>
   import { resetSettings } from "@lib/features/settings";
 
-  function toggleMobilePanel(active: HTMLButtonElement, buttons: HTMLButtonElement[]) {
+  function toggleHeaderPanel(active: HTMLButtonElement, buttons: HTMLButtonElement[]) {
     for (const button of buttons) {
       const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
       if (!panel) continue;
@@ -64,30 +58,30 @@ import { translationsEpubHref } from "@lib/links";
 
   const header = document.getElementById("top-buttons");
   const buttons = Array.from(
-    header?.querySelectorAll<HTMLButtonElement>("[data-mobile-panel]") ?? [],
+    header?.querySelectorAll<HTMLButtonElement>("[data-panel-toggle]") ?? [],
   );
 
   for (const button of buttons) {
-    button.addEventListener("click", () => toggleMobilePanel(button, buttons));
+    button.addEventListener("click", () => toggleHeaderPanel(button, buttons));
   }
 
   document
-    .getElementById("mobile-settings")
+    .getElementById("header-settings")
     ?.querySelector("[data-reset-settings]")
     ?.addEventListener("click", resetSettings);
 </script>
 <style>
-  .mobile-header,
-  .mobile-menu {
+  .site-header,
+  .header-panel {
     display: none;
   }
-  .mobile-actions {
+  .header-actions {
     display: flex;
     align-items: center;
     gap: 0.4rem;
   }
   .brand,
-  .mobile-action {
+  .header-action {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -98,7 +92,7 @@ import { translationsEpubHref } from "@lib/links";
     font-weight: 650;
     letter-spacing: 0.01em;
   }
-  .mobile-action,
+  .header-action,
   .reset-settings {
     min-height: 2.4rem;
     padding: 0.45rem 0.7rem;
@@ -110,13 +104,13 @@ import { translationsEpubHref } from "@lib/links";
     cursor: pointer;
     font-family: var(--font-sans);
   }
-  .mobile-action {
+  .header-action {
     gap: 0.4rem;
   }
-  .mobile-menu[hidden] {
+  .header-panel[hidden] {
     display: none;
   }
-  .mobile-menu :global(a) {
+  .header-panel :global(a) {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -124,8 +118,8 @@ import { translationsEpubHref } from "@lib/links";
     color: var(--sidebar-text);
     text-decoration: none;
   }
-  .mobile-menu :global(a):hover,
-  .mobile-action:hover,
+  .header-panel :global(a):hover,
+  .header-action:hover,
   .reset-settings:hover {
     background: color-mix(in srgb, var(--gold), transparent 88%);
   }
@@ -135,11 +129,11 @@ import { translationsEpubHref } from "@lib/links";
     gap: 0.6rem;
     width: max-content;
   }
-  .settings-menu {
+  .settings-panel {
     gap: 0.75rem;
   }
   @media (width < 1000px) {
-    .mobile-header {
+    .site-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -153,7 +147,7 @@ import { translationsEpubHref } from "@lib/links";
       border-bottom: 1px solid var(--sidebar-border);
       box-shadow: 0 2px 12px #0000000c;
     }
-    .mobile-menu {
+    .header-panel {
       display: grid;
       gap: 0.25rem;
       position: fixed;
@@ -167,17 +161,17 @@ import { translationsEpubHref } from "@lib/links";
     }
   }
   @media (600px <= width < 1000px) {
-    .mobile-menu {
+    .header-panel {
       left: auto;
       width: min(23rem, 100%);
       border-left: 1px solid var(--sidebar-border);
     }
   }
   @media (width < 600px) {
-    .mobile-header {
+    .site-header {
       padding-inline: var(--space-3);
     }
-    .mobile-action {
+    .header-action {
       gap: var(--space-1);
       padding-inline: var(--space-2);
     }
