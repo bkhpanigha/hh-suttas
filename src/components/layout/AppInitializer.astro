@@ -80,6 +80,14 @@ import { settingDefinitions } from "@lib/features/settings";
 
   document.addEventListener("keydown", handleShortcut);
   window.addEventListener("pageshow", ({ persisted }) => {
-    if (persisted) syncSettings();
+    if (persisted) {
+      syncSettings();
+      return;
+    }
+
+    // Resync settings to prevent outdated values when navigating and BFCache is unavailable.
+    // For example: enabling dark mode on a sutta and navigating back to the library
+    // can leave the dark mode switch unchecked.
+    requestAnimationFrame(window.readerSettings.syncControls);
   });
 </script>
