@@ -55,9 +55,7 @@ function visiblePassage() {
   const article = document.getElementById("sutta");
   if (!article) return undefined;
 
-  const elements = article.querySelectorAll<HTMLElement>(
-    ".eng-lang, .sutta-comment, .suttaNavigation",
-  );
+  const elements = article.querySelectorAll<HTMLElement>(".eng-lang, .sutta-comment");
 
   return Array.from(elements).find((element) => {
     const rect = element.getBoundingClientRect();
