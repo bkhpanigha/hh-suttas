@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import catalogData from "../../../python/generated/available_suttas.json";
+import { getSuttaHref } from "./suttaLinks";
 
 export interface SuttaMeta {
   id: string;
@@ -29,6 +30,9 @@ export interface SuttaContent {
 }
 
 export const suttaCatalog = (catalogData as { available_suttas: SuttaCatalog }).available_suttas;
+export const suttaPaths = Object.fromEntries(
+  Object.keys(suttaCatalog).map((slug) => [slug, getSuttaHref(slug)]),
+);
 
 const recentSuttaMaxAgeDays = 30;
 const recentSuttaMaxItems = 5;
@@ -50,11 +54,6 @@ export function loadSutta(slug: string): SuttaContent | undefined {
     translation: readJson<SegmentMap>(meta.translation_path),
     comments: meta.comment_path ? readJson<SegmentMap>(meta.comment_path) : {},
   };
-}
-
-export function getSuttaHref(slug: string, hash = ""): string {
-  const cleanHash = hash && !hash.startsWith("#") ? `#${hash}` : hash;
-  return `/suttas/${slug.toLowerCase()}${cleanHash}`;
 }
 
 export function getCollectionName(slug: string): string {

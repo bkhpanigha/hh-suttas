@@ -1,6 +1,7 @@
 ---
 import LinkCard from "../../../ui/LinkCard.astro";
-import { getRecentSuttas, getSuttaHref } from "@lib/features/suttas";
+import { getSuttaHref } from "@lib/features/suttaLinks";
+import { getRecentSuttas } from "@lib/features/suttas";
 
 const items = getRecentSuttas();
 ---

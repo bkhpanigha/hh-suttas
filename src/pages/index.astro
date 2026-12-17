@@ -4,12 +4,9 @@ import PageHeading from "../components/ui/PageHeading.astro";
 import TabSwitcher from "../components/ui/TabSwitcher.astro";
 import SuttaLibrary from "../components/features/suttas/library/SuttaLibrary.astro";
 import SuttaHistory from "../components/features/suttas/library/SuttaHistory.astro";
-import { getGroupedSuttas, getSuttaHref, suttaCatalog } from "@lib/features/suttas";
+import { getGroupedSuttas, suttaPaths } from "@lib/features/suttas";
 
 const groups = getGroupedSuttas();
-const suttaPaths = Object.fromEntries(
-  Object.keys(suttaCatalog).map((slug) => [slug, getSuttaHref(slug)]),
-);
 
 const homeTabs = [
   { id: "library", label: "Library" },
@@ -18,21 +15,12 @@ const homeTabs = [
 ---
 
 <BaseLayout>
-  <script slot="head" define:vars={{ suttaPaths }}>
-    const url = new URL(window.location.href);
-    const slug = url.searchParams.get("q")?.trim().toLowerCase();
-
-    if (slug && Object.hasOwn(suttaPaths, slug)) {
-      url.pathname = suttaPaths[slug];
-      url.searchParams.delete("q");
-      window.location.replace(url.href);
-    }
-  </script>
   <PageHeading title="Suttas" />
   <TabSwitcher id="home-tabs" label="Sutta list view" tabs={homeTabs}>
     <div
       id="home-tabs-panel-library"
       data-tab-panel="library"
+      data-sutta-paths={JSON.stringify(suttaPaths)}
       role="tabpanel"
       aria-labelledby="home-tabs-tab-library"
     >
@@ -49,3 +37,13 @@ const homeTabs = [
     </div>
   </TabSwitcher>
 </BaseLayout>
+
+<script>
+  import { getLegacySuttaHref } from "@lib/features/suttaLinks";
+
+  const paths = document.getElementById("home-tabs-panel-library")?.dataset.suttaPaths;
+  if (paths && window.location.search) {
+    const href = getLegacySuttaHref(new URL(window.location.href), JSON.parse(paths));
+    if (href) window.location.replace(href);
+  }
+</script>

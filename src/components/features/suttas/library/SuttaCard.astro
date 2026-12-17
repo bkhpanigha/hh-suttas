@@ -1,7 +1,7 @@
 ---
 import LinkCard from "../../../ui/LinkCard.astro";
+import { getSuttaHref } from "@lib/features/suttaLinks";
 import type { SuttaMeta } from "@lib/features/suttas";
-import { getSuttaHref } from "@lib/features/suttas";
 
 interface Props {
   slug: string;

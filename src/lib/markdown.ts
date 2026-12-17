@@ -1,25 +1,19 @@
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
-import { normalizePassageRange } from "./features/passage";
+import { getLegacySuttaHref } from "./features/suttaLinks";
+import { suttaPaths } from "./features/suttas";
 
-const absoluteLegacySuttaLinkPattern =
-  /https?:\/\/suttas\.hillsidehermitage\.org\/\?q=([a-z0-9.-]+)(#[^\s)"']*)?/gi;
-const relativeLegacySuttaLinkPattern = /(?<![^\s(\x22\x27<])\/?\?q=([a-z0-9.-]+)(#[^\s)"']*)?/gi;
+const legacySuttaLinkPattern =
+  /(?<=^|[\s("'<])(?:https?:\/\/suttas\.hillsidehermitage\.org)?\/?\?(?:[^\s)"'<>]|[ \t]+(?=\d))+/gi;
+
 export const centeredVersePattern = /-:-([\s\S]*?)-:-/g;
 
 const processor = await createMarkdownProcessor({ syntaxHighlight: false });
 
 export function rewriteLegacySuttaLinks(markdown: string) {
-  return markdown
-    .replace(
-      absoluteLegacySuttaLinkPattern,
-      (_match, slug: string, hash = "") =>
-        `/suttas/${slug.toLowerCase()}${normalizePassageRange(hash)}`,
-    )
-    .replace(
-      relativeLegacySuttaLinkPattern,
-      (_match, slug: string, hash = "") =>
-        `/suttas/${slug.toLowerCase()}${normalizePassageRange(hash)}`,
-    );
+  return markdown.replace(legacySuttaLinkPattern, (href) => {
+    const url = new URL(href.replaceAll("&amp;", "&"), import.meta.env.SITE);
+    return getLegacySuttaHref(url, suttaPaths) ?? href;
+  });
 }
 
 export async function renderMarkdown(markdown: string) {
