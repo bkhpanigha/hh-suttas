@@ -1,4 +1,5 @@
 ---
+import LinkCard from "../../../ui/LinkCard.astro";
 import { getRecentSuttas, getSuttaHref } from "@lib/features/suttas";
 
 const items = getRecentSuttas();
@@ -10,13 +11,13 @@ const items = getRecentSuttas();
       <h2 id="recent-suttas-heading">Recently added</h2>
       <div class="recent-suttas-container">
         {items.map(({ slug, sutta, label }) => (
-          <a href={getSuttaHref(slug)}>
+          <LinkCard href={getSuttaHref(slug)} class="recent-sutta-link">
             <h3>{sutta.title}</h3>
             <span class="pali-title">
               {sutta.id} — {sutta.pali_title}
             </span>
             <time datetime={sutta.date_added}>{label}</time>
-          </a>
+          </LinkCard>
         ))}
       </div>
     </section>
@@ -43,27 +44,13 @@ const items = getRecentSuttas();
     margin: calc(-1 * var(--space-2));
   }
 
-  a {
+  .recent-sutta-link {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-2);
-    border: 1px solid var(--page-border);
-    border-radius: 0.5rem;
-    background: var(--card-bg);
-    box-shadow: 0 2px 4px rgb(0 0 0 / 5%);
     overflow-wrap: anywhere;
     scroll-snap-align: start;
-    text-decoration: none;
-  }
-
-  :global(html.dark) a {
-    background: var(--dark-card-bg);
-  }
-
-  a:hover,
-  a:focus-visible {
-    border-color: var(--gold);
   }
 
   h3 {

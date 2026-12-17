@@ -1,4 +1,5 @@
 ---
+import LinkCard from "../../../ui/LinkCard.astro";
 import type { SuttaMeta } from "@lib/features/suttas";
 import { getSuttaHref } from "@lib/features/suttas";
 
@@ -16,24 +17,153 @@ const filterText = [slug, sutta.id, sutta.title, sutta.pali_title, sutta.heading
 ---
 
 <li class:list={["sutta-card", { compact }]} data-sutta-item data-filter-text={filterText}>
-  <a href={getSuttaHref(slug)}>
-    <div class="sutta-card-content">
-      <div class="sutta-card-top">
-        <div class="sutta-title">{sutta.id} — {sutta.title}</div>{
-          sutta.heading && <div class="sutta-card-heading">{sutta.heading}</div>
-        }
-      </div>
-      <div class="sutta-card-bottom"><div class="sutta-pali-title">{sutta.pali_title}</div></div>
-      {
-        sutta.description && !compact && (
-          <>
-            <>
-              <hr class="sutta-card-divider" />
-              <div class="sutta-card-description" set:html={sutta.description} />
-            </>
-          </>
-        )
+  <LinkCard href={getSuttaHref(slug)} class="sutta-card-link">
+    <div class="sutta-card-top">
+      <div class="sutta-title">{sutta.id} — {sutta.title}</div>{
+        sutta.heading && <div class="sutta-card-heading">{sutta.heading}</div>
       }
     </div>
-  </a>
+    <div class="sutta-card-bottom"><div class="sutta-pali-title">{sutta.pali_title}</div></div>
+    {
+      sutta.description && !compact && (
+        <>
+          <hr class="sutta-card-divider" />
+          <div class="sutta-card-description" set:html={sutta.description} />
+        </>
+      )
+    }
+  </LinkCard>
 </li>
+
+<style>
+  .sutta-card {
+    margin-bottom: 12px;
+  }
+
+  .sutta-card-link {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 10px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 5%);
+  }
+
+  .sutta-card-top,
+  .sutta-card-bottom {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .sutta-title,
+  .sutta-pali-title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+  }
+
+  .sutta-title {
+    margin-right: auto;
+    font-size: 1.1rem;
+    color: var(--darker-blue);
+  }
+
+  .sutta-pali-title {
+    font-size: 0.9rem;
+    line-height: 0.9rem;
+    color: var(--darker-gold);
+  }
+
+  :global(html.dark) .sutta-title {
+    color: var(--off-white);
+  }
+
+  :global(html.dark) .sutta-pali-title {
+    color: var(--orange-yellow);
+  }
+
+  .sutta-card-heading {
+    font-size: 0.9rem;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--deep-bronze);
+    background: rgba(var(--orange-yellow-rgb), 0.15);
+    border-radius: 3px;
+    padding: 4px 7px 4px 6px;
+    margin-top: 2px;
+    max-width: 50%;
+    text-align: center;
+    white-space: nowrap;
+    font-style: italic;
+  }
+
+  :global(html.dark) .sutta-card-heading {
+    background: rgba(var(--orange-yellow-rgb), 0.5);
+    color: rgb(240, 240, 240);
+  }
+
+  .sutta-card-divider {
+    border: none;
+    border-top: 1px solid var(--page-border);
+    margin: 4px auto;
+    width: 100%;
+  }
+
+  .sutta-card-description {
+    color: var(--page-text);
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  @media only screen and (max-width: 768px) {
+    .sutta-card-link {
+      padding: 12px;
+    }
+
+    .sutta-title {
+      font-size: 0.9rem;
+    }
+
+    .sutta-pali-title {
+      font-size: 0.85rem;
+    }
+
+    .sutta-card-heading {
+      margin-top: 0;
+      font-size: 0.85rem;
+      white-space: normal;
+      padding: 3px 6px 3px 7px;
+    }
+
+    :global(html.dark) .sutta-card-heading {
+      background: rgba(var(--darker-gold-rgb), 0.8);
+      color: white;
+    }
+
+    .sutta-card-top {
+      gap: 8px;
+    }
+
+    .sutta-card-bottom {
+      padding-top: 2px;
+      border-top: 1px solid rgb(0 0 0 / 8%);
+    }
+  }
+
+  @media (max-width: 400px) {
+    .sutta-card-top {
+      flex-wrap: wrap;
+      gap: 0;
+    }
+
+    .sutta-card-heading {
+      max-width: 100%;
+      padding: 2px;
+    }
+
+    :global(html.dark) .sutta-card-heading {
+      padding: 2px 4px;
+    }
+  }
+</style>
