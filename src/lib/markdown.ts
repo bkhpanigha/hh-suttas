@@ -1,6 +1,6 @@
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
-import { getLegacySuttaHref } from "./features/suttaLinks";
-import { suttaPaths } from "./features/suttas";
+import { getLegacySuttaHref } from "@lib/features/suttaLinks";
+import { suttaPaths } from "@lib/features/suttas";
 
 const legacySuttaLinkPattern =
   /(?<=^|[\s("'<])(?:https?:\/\/suttas\.hillsidehermitage\.org)?\/?\?(?:[^\s)"'<>]|[ \t]+(?=\d))+/gi;

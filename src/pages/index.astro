@@ -1,9 +1,9 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import PageHeading from "../components/ui/PageHeading.astro";
-import TabSwitcher from "../components/ui/TabSwitcher.astro";
-import SuttaLibrary from "../components/features/suttas/library/SuttaLibrary.astro";
-import SuttaHistory from "../components/features/suttas/library/SuttaHistory.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
+import PageHeading from "@components/ui/PageHeading.astro";
+import TabSwitcher from "@components/ui/TabSwitcher.astro";
+import SuttaLibrary from "@components/features/suttas/library/SuttaLibrary.astro";
+import SuttaHistory from "@components/features/suttas/library/SuttaHistory.astro";
 import { getGroupedSuttas, suttaPaths } from "@lib/features/suttas";
 
 const groups = getGroupedSuttas();

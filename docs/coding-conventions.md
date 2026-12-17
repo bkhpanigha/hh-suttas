@@ -4,6 +4,11 @@
 
 Use function and variable names that communicate intent. Prefer names and a clear sequence of operations to comments that narrate the implementation. Use comments for context the code alone cannot convey, such as why a workaround exists or which constraint a choice preserves.
 
+## Imports
+
+Use the aliases defined in `tsconfig.json` for imports across features or directories.
+Keep relative imports for closely related files in the same feature or directory. For example: `SuttaLibrary.astro` imports `./SuttaCard.astro` and `@components/ui/TextFilter.astro`.
+
 ## Functions
 
 Prefer `function` declarations for named operations and helpers, including nested helpers. Use arrow functions for short inline callbacks, such as a listener that passes an argument to a named function. Use an arrow when the callback needs to capture `this` from its enclosing scope.
