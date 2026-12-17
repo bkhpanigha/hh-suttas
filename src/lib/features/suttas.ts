@@ -30,6 +30,9 @@ export interface SuttaContent {
 
 export const suttaCatalog = (catalogData as { available_suttas: SuttaCatalog }).available_suttas;
 
+const recentSuttaMaxAgeDays = 30;
+const recentSuttaMaxItems = 5;
+
 function readJson<T>(relativePath: string): T {
   return JSON.parse(readFileSync(resolve(process.cwd(), relativePath), "utf8")) as T;
 }
@@ -77,13 +80,33 @@ export function getGroupedSuttas() {
   return [...groups.entries()];
 }
 
-export function getRecentSuttas(limit = 5) {
-  return Object.entries(suttaCatalog)
-    .filter(
-      ([, meta]) =>
-        meta.date_added && (Date.now() - Date.parse(meta.date_added)) / 86_400_000 <= 30,
-    )
-    .sort((a, b) => Date.parse(b[1].date_added!) - Date.parse(a[1].date_added!))
+function formatDaysAgo(days: number) {
+  if (days === 0) return "today";
+  if (days === 1) return "1 day ago";
+  return `${days} days ago`;
+}
+
+export function getSuttaHistory() {
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const history = [];
+
+  for (const [slug, sutta] of Object.entries(suttaCatalog)) {
+    if (!sutta.date_added) continue;
+
+    const addedAt = Date.parse(sutta.date_added);
+    if (!Number.isFinite(addedAt) || addedAt > now) continue;
+
+    const daysAgo = Math.floor((now - addedAt) / millisecondsPerDay);
+    history.push({ slug, sutta, addedAt, daysAgo, label: `Added ${formatDaysAgo(daysAgo)}` });
+  }
+
+  return history.sort((a, b) => b.addedAt - a.addedAt);
+}
+
+export function getRecentSuttas(limit = recentSuttaMaxItems) {
+  return getSuttaHistory()
+    .filter(({ daysAgo }) => daysAgo <= recentSuttaMaxAgeDays)
     .slice(0, limit);
 }
 

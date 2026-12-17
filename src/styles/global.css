@@ -270,8 +270,7 @@ html:not(.show-pali)
   display: none;
 }
 
-#sutta h2,
-#recent-suttas h2 {
+#sutta h2 {
   font-size: 1.5rem;
   line-height: 1;
   margin: 1.5rem 0;
@@ -379,36 +378,6 @@ html.show-pali.side-by-side .eng-lang {
   cursor: pointer;
   vertical-align: super;
   font-size: 0.75em;
-}
-
-.recent-suttas-container {
-  display: flex;
-  gap: 8px;
-  padding: 8px;
-  /* Keep card shadows visible inside the horizontal scroller. */
-  margin: -8px;
-  overflow-x: auto;
-}
-
-.recent-suttas-container::-webkit-scrollbar {
-  height: 10px;
-  border-radius: 4px;
-}
-
-.recent-suttas-container::-webkit-scrollbar-track {
-  background: #ddd;
-  border-radius: 4px;
-  height: 10px;
-}
-
-.recent-suttas-container::-webkit-scrollbar-thumb {
-  background: #bbb;
-  border-radius: 4px;
-  height: 10px;
-}
-
-.recent-suttas-container::-webkit-scrollbar-thumb:hover {
-  background: #aaa;
 }
 
 .sutta-pali-title {
@@ -630,8 +599,7 @@ html.show-pali.side-by-side .eng-lang {
     padding: 0.3rem;
   }
 
-  #sutta h2,
-  #recent-suttas h2 {
+  #sutta h2 {
     font-size: 1.2rem;
   }
 

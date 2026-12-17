@@ -1,19 +1,93 @@
 ---
-import SuttaCard from "./SuttaCard.astro";
-import { getRecentSuttas } from "@lib/features/suttas";
+import { getRecentSuttas, getSuttaHref } from "@lib/features/suttas";
 
 const items = getRecentSuttas();
 ---
 
 {
   items.length > 0 && (
-    <section class="recent-suttas">
-      <h2>Recently added</h2>
+    <section id="recent-suttas" class="recent-suttas" aria-labelledby="recent-suttas-heading">
+      <h2 id="recent-suttas-heading">Recently added</h2>
       <div class="recent-suttas-container">
-        {items.map(([slug, sutta]) => (
-          <SuttaCard slug={slug} sutta={sutta} compact />
+        {items.map(({ slug, sutta, label }) => (
+          <a href={getSuttaHref(slug)}>
+            <h3>{sutta.title}</h3>
+            <span class="pali-title">
+              {sutta.id} — {sutta.pali_title}
+            </span>
+            <time datetime={sutta.date_added}>{label}</time>
+          </a>
         ))}
       </div>
     </section>
   )
 }
+
+<style>
+  h2 {
+    margin: 1.5rem 0 1rem;
+    font-size: clamp(1.2rem, 3vw, 1.5rem);
+    line-height: 1;
+  }
+
+  .recent-suttas-container {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(min(90%, 14.5rem), 1fr);
+    gap: var(--space-3);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--space-2);
+    scrollbar-width: thin;
+    padding: var(--space-2);
+    margin: calc(-1 * var(--space-2));
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+    background: var(--card-bg);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 5%);
+    overflow-wrap: anywhere;
+    scroll-snap-align: start;
+    text-decoration: none;
+  }
+
+  :global(html.dark) a {
+    background: var(--dark-card-bg);
+  }
+
+  a:hover,
+  a:focus-visible {
+    border-color: var(--gold);
+  }
+
+  h3 {
+    margin: 0;
+    color: var(--page-link);
+    font-size: 1.1rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .pali-title {
+    color: var(--deep-bronze);
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+
+  :global(html.dark) .pali-title {
+    color: var(--gold);
+  }
+
+  time {
+    margin-top: auto;
+    padding-top: var(--space-2);
+    color: var(--page-muted-text);
+    font-size: 0.85rem;
+  }
+</style>

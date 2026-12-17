@@ -1,4 +1,5 @@
 ---
+import RecentSuttas from "./RecentSuttas.astro";
 import SuttaCard from "./SuttaCard.astro";
 import TextFilter from "../../../ui/TextFilter.astro";
 import type { SuttaMeta } from "@lib/features/suttas";
@@ -31,6 +32,7 @@ const { groups, compact = false, filterable = false, id = "sutta-library" } = As
       />
     )
   }
+  <RecentSuttas />
   <h2 class="sutta-library-empty" data-filter-empty hidden>No results found</h2>
   <ul class="sutta-library-list">
     {
@@ -62,6 +64,7 @@ const { groups, compact = false, filterable = false, id = "sutta-library" } = As
     line-height: 1;
   }
 
+  .sutta-library.is-filtering :global(.recent-suttas),
   .sutta-library.is-filtering .sutta-library-heading {
     display: none;
   }
