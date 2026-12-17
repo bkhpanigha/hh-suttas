@@ -8,6 +8,11 @@
   --space-2: 0.5rem;
   --space-3: 0.75rem;
 
+  --z-header: 1;
+  --z-header-panel: 2;
+  --z-selection-menu: 3;
+  --z-youtube-preview: 4;
+
   --off-white: rgb(221, 221, 221);
   --lighter-off-white: #f9f9f9;
   --deep-anthracite: #131415;
@@ -444,7 +449,6 @@ html.show-pali.side-by-side .eng-lang {
 
 .site-header {
   position: fixed;
-  z-index: 9999;
   top: 0;
   left: 0;
   width: 100%;
