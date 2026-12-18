@@ -43,10 +43,17 @@ import { settingDefinitions } from "@lib/features/settings";
     }
 
     for (const side of ["left", "right"]) {
-      const collapsed = root.classList.contains(settingDefinitions[side].className);
-      document
-        .getElementById(`${side}-sidebar-toggle`)
-        ?.setAttribute("aria-expanded", String(!collapsed));
+      const isCollapsed = root.classList.contains(settingDefinitions[side].className);
+      const toggle = document.getElementById(`${side}-sidebar-toggle`);
+      const content = document.getElementById(`${side}-sidebar-content`);
+      if (!toggle || !content) continue;
+
+      toggle.setAttribute("aria-expanded", String(!isCollapsed));
+      if (isCollapsed && content.contains(document.activeElement)) {
+        toggle.focus({ preventScroll: true });
+      }
+
+      content.inert = isCollapsed;
     }
   }
 

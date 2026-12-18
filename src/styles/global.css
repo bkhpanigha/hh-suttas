@@ -504,7 +504,6 @@ html.show-pali.side-by-side .eng-lang {
 .left-sidebar {
   width: var(--left-sidebar-width);
   border-right: 1px solid var(--sidebar-border);
-  gap: 1.5rem;
   left: 0;
 }
 

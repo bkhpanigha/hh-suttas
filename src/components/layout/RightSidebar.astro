@@ -4,16 +4,18 @@ import Settings from "@components/features/settings/Settings.astro";
 ---
 
 <aside id="right-sidebar" class="sidebar right-sidebar">
-  <section class="section">
+  <button
+    id="right-sidebar-toggle"
+    class="sidebar-toggle right"
+    type="button"
+    aria-controls="right-sidebar-content"
+    aria-label="Toggle settings sidebar"
+  >
+    <Icon name="chevron" size={16} />
+  </button>
+  <section id="right-sidebar-content" class="sidebar-content section">
     <div class="sidebar-heading">
-      <h2 class="title">Settings</h2><button
-        id="right-sidebar-toggle"
-        class="sidebar-toggle right"
-        type="button"
-        aria-label="Toggle settings sidebar"
-      >
-        <Icon name="chevron" size={16} />
-      </button>
+      <h2 class="title">Settings</h2>
     </div>
     <div class="settings">
       <Settings location="sidebar" />
