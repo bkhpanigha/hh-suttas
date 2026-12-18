@@ -2,7 +2,15 @@
 import NavigationLinks from "./NavigationLinks.astro";
 import Icon from "@components/ui/Icon.astro";
 import Settings from "@components/features/settings/Settings.astro";
-import { translationsEpubHref } from "@lib/links";
+import {
+  feedbackHref,
+  githubHref,
+  hillsideHermitageHref,
+  supportHref,
+  telegramHref,
+  translationsEpubHref,
+  youtubeHref,
+} from "@lib/links";
 ---
 
 <header id="top-buttons" class="site-header">
@@ -14,27 +22,56 @@ import { translationsEpubHref } from "@lib/links";
       class="header-action"
       type="button"
       data-panel-toggle
-      aria-controls="header-navigation"
-      aria-expanded="false"
-    >
-      <Icon name="menu" size={19} /><span>Menu</span>
-    </button>
-    <button
-      class="header-action"
-      type="button"
-      data-panel-toggle
       aria-controls="header-settings"
       aria-expanded="false"
     >
       <Icon name="settings" size={19} /><span>Settings</span>
     </button>
+    <button
+      class="header-action"
+      type="button"
+      data-panel-toggle
+      aria-controls="header-navigation"
+      aria-expanded="false"
+    >
+      <Icon name="menu" size={19} /><span>Menu</span>
+    </button>
   </div>
 </header>
 <nav id="header-navigation" class="header-panel" hidden aria-label="Site menu">
-  <NavigationLinks />
-  <a href={translationsEpubHref} download>
-    <Icon name="download" size={18} /><span>Sutta translations eBook</span>
-  </a>
+  <div class="menu-primary-links">
+    <NavigationLinks includeHome={false} />
+  </div>
+  <section class="menu-section" aria-labelledby="menu-downloads-heading">
+    <h2 id="menu-downloads-heading" class="menu-section-title">Downloads</h2>
+    <a href={translationsEpubHref} download>
+      <Icon name="download" size={18} /><span>Sutta translations eBook</span>
+    </a>
+  </section>
+  <section class="menu-section menu-connect" aria-label="External links">
+    <div class="menu-external-links" role="group" aria-label="External links">
+      <a class="menu-external-link" href={supportHref} target="_blank" rel="noreferrer">
+        → Support us
+      </a>
+      <a class="menu-external-link" href={feedbackHref} target="_blank" rel="noreferrer">
+        → Give feedback
+      </a>
+      <a class="menu-external-link" href={hillsideHermitageHref} target="_blank" rel="noreferrer">
+        → Hillside Hermitage
+      </a>
+    </div>
+  </section>
+  <div class="menu-social-links" data-no-youtube-preview role="group" aria-label="Social media">
+    <a href={youtubeHref} target="_blank" rel="noreferrer" aria-label="YouTube">
+      <Icon name="youtube" size={26} />
+    </a>
+    <a href={telegramHref} target="_blank" rel="noreferrer" aria-label="Telegram">
+      <Icon name="telegram" size={26} />
+    </a>
+    <a href={githubHref} target="_blank" rel="noreferrer" aria-label="GitHub">
+      <Icon name="github" size={26} />
+    </a>
+  </div>
 </nav>
 <section id="header-settings" class="header-panel settings-panel" hidden aria-label="Settings">
   <Settings location="header" />
@@ -123,6 +160,42 @@ import { translationsEpubHref } from "@lib/links";
   .reset-settings:hover {
     background: color-mix(in srgb, var(--gold), transparent 88%);
   }
+  .menu-section {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--sidebar-border);
+  }
+  .menu-section-title {
+    padding: 0 0.25rem;
+    margin: 0;
+    color: var(--sidebar-title);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+  .menu-external-links {
+    display: grid;
+    gap: 0;
+  }
+  .header-panel :global(.menu-external-link) {
+    min-height: 2.25rem;
+    border-radius: 0.45rem;
+  }
+  .menu-social-links {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    justify-content: center;
+    padding: 0.5rem 0.25rem 0;
+  }
+  .header-panel :global(.menu-social-links a) {
+    min-height: 2.5rem;
+  }
   .reset-settings {
     display: flex;
     align-items: center;
@@ -161,6 +234,12 @@ import { translationsEpubHref } from "@lib/links";
       background: var(--sidebar-background);
       border-bottom: 1px solid var(--sidebar-border);
       box-shadow: 0 12px 28px #0003;
+    }
+    .header-panel :global(a:hover),
+    .header-panel :global(a:focus-visible) {
+      border-color: color-mix(in srgb, var(--gold), var(--sidebar-border) 35%);
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
     }
   }
   @media (600px <= width < 1000px) {

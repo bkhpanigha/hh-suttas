@@ -3,9 +3,10 @@ import Icon from "@components/ui/Icon.astro";
 
 interface Props {
   sidebar?: boolean;
+  includeHome?: boolean;
 }
 
-const { sidebar = false } = Astro.props;
+const { sidebar = false, includeHome = true } = Astro.props;
 
 const links = [
   { icon: "home", label: "Home", href: "/" },
@@ -18,16 +19,18 @@ const links = [
 ---
 
 {
-  links.map(({ icon, label, href }) => (
-    <a
-      id={sidebar ? `${icon}-button` : undefined}
-      class={sidebar ? "icon-button" : undefined}
-      href={href}
-    >
-      <>
-        <Icon name={icon} size={sidebar ? undefined : 18} />
-        <span>{label}</span>
-      </>
-    </a>
-  ))
+  links
+    .filter(({ icon }) => includeHome || icon !== "home")
+    .map(({ icon, label, href }) => (
+      <a
+        id={sidebar ? `${icon}-button` : undefined}
+        class={sidebar ? "icon-button" : undefined}
+        href={href}
+      >
+        <>
+          <Icon name={icon} size={sidebar ? undefined : 18} />
+          <span>{label}</span>
+        </>
+      </a>
+    ))
 }
