@@ -23,7 +23,7 @@ import Settings from "@components/features/settings/Settings.astro";
         <button id="shortcuts-button" class="icon-button" type="button" data-open-shortcuts>
           <Icon name="keyboard" size={24} /><span>Shortcuts</span><kbd>K</kbd>
         </button>
-        <button id="resetButton" class="icon-button" type="button" data-reset-settings>
+        <button id="reset-button" class="icon-button" type="button" data-reset-settings>
           <Icon name="reset" size={22.4} /><span>Reset</span>
         </button>
       </section>
@@ -38,7 +38,7 @@ import Settings from "@components/features/settings/Settings.astro";
   document
     .getElementById("right-sidebar-toggle")
     ?.addEventListener("click", () => toggleSidebar("right"));
-  document.getElementById("resetButton")?.addEventListener("click", resetSettings);
+  document.getElementById("reset-button")?.addEventListener("click", resetSettings);
   document.getElementById("shortcuts-button")?.addEventListener("click", toggleShortcutsDialog);
 </script>
 <style>
