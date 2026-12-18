@@ -42,13 +42,8 @@ import Settings from "@components/features/settings/Settings.astro";
   document.getElementById("shortcuts-button")?.addEventListener("click", toggleShortcutsDialog);
 </script>
 <style>
-  .right-sidebar > .section {
-    margin-top: 9px;
-  }
   .sidebar-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    margin-top: 9px;
     padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--sidebar-border);
   }
@@ -92,10 +87,5 @@ import Settings from "@components/features/settings/Settings.astro";
     padding: 0.1rem 0.35rem;
     border: 1px solid var(--sidebar-border);
     border-radius: 0.25rem;
-  }
-  @media (width < 1000px) {
-    .right-sidebar {
-      display: none;
-    }
   }
 </style>

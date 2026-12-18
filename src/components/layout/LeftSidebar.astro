@@ -73,11 +73,6 @@ import { feedbackHref, supportHref, translationsEpubHref } from "@lib/links";
     ?.addEventListener("click", () => toggleSidebar("left"));
 </script>
 <style>
-  .sidebar-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
   .sidebar-divider {
     width: 100%;
     margin: -0.75rem 0;
@@ -106,9 +101,7 @@ import { feedbackHref, supportHref, translationsEpubHref } from "@lib/links";
     display: flex;
     transition: all ease 0.5s;
   }
-  @media (width < 1000px) {
-    .left-sidebar {
-      display: none;
-    }
+  .sidebar-content {
+    gap: 1.5rem;
   }
 </style>
