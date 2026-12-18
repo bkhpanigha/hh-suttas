@@ -43,6 +43,11 @@ const segments = Object.entries(content.html);
   .sutta-body {
     line-height: 1.5;
   }
+  .sutta-body :global(h2) {
+    font-size: 1.5rem;
+    line-height: 1;
+    margin: 1.5rem 0;
+  }
   .segment {
     scroll-margin-top: 5rem;
   }
@@ -50,5 +55,13 @@ const segments = Object.entries(content.html);
     background: color-mix(in srgb, var(--page-link) 15%, transparent);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+  @media (width < 600px) {
+    .sutta-body :global(h1.sutta-title) {
+      font-size: 1.5rem;
+    }
+    .sutta-body :global(h2) {
+      font-size: 1.2rem;
+    }
   }
 </style>

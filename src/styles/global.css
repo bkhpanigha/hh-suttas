@@ -278,12 +278,6 @@ html:not(.show-pali)
   display: none;
 }
 
-#sutta h2 {
-  font-size: 1.5rem;
-  line-height: 1;
-  margin: 1.5rem 0;
-}
-
 html:not(.show-pali) #sutta p span.eng-lang {
   display: inline !important;
 }
@@ -429,24 +423,6 @@ html.show-pali.side-by-side .eng-lang {
 #glossary-button svg {
   width: 1.4rem;
   height: 1.4rem;
-}
-
-@media only screen and (max-width: 768px) {
-  .links-area {
-    margin: 1rem;
-  }
-
-  .links-area a {
-    padding: 0.3rem;
-  }
-
-  #sutta h2 {
-    font-size: 1.2rem;
-  }
-
-  .sutta-title {
-    font-size: 1.1rem;
-  }
 }
 
 .sidebar {

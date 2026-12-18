@@ -57,6 +57,11 @@ const filterText = [slug, sutta.id, sutta.title, sutta.pali_title, sutta.heading
     align-items: start;
   }
 
+  .sutta-card-top {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
   .sutta-title,
   .sutta-pali-title {
     font-family: var(--font-serif);
@@ -92,9 +97,7 @@ const filterText = [slug, sutta.id, sutta.title, sutta.pali_title, sutta.heading
     border-radius: 3px;
     padding: 4px 7px 4px 6px;
     margin-top: 2px;
-    max-width: 50%;
     text-align: center;
-    white-space: nowrap;
     font-style: italic;
   }
 
@@ -114,56 +117,5 @@ const filterText = [slug, sutta.id, sutta.title, sutta.pali_title, sutta.heading
     color: var(--page-text);
     font-size: 0.8rem;
     line-height: 1.2;
-  }
-
-  @media only screen and (max-width: 768px) {
-    .sutta-card-link {
-      padding: 12px;
-    }
-
-    .sutta-title {
-      font-size: 0.9rem;
-    }
-
-    .sutta-pali-title {
-      font-size: 0.85rem;
-    }
-
-    .sutta-card-heading {
-      margin-top: 0;
-      font-size: 0.85rem;
-      white-space: normal;
-      padding: 3px 6px 3px 7px;
-    }
-
-    :global(html.dark) .sutta-card-heading {
-      background: rgba(var(--darker-gold-rgb), 0.8);
-      color: white;
-    }
-
-    .sutta-card-top {
-      gap: 8px;
-    }
-
-    .sutta-card-bottom {
-      padding-top: 2px;
-      border-top: 1px solid rgb(0 0 0 / 8%);
-    }
-  }
-
-  @media (max-width: 400px) {
-    .sutta-card-top {
-      flex-wrap: wrap;
-      gap: 0;
-    }
-
-    .sutta-card-heading {
-      max-width: 100%;
-      padding: 2px;
-    }
-
-    :global(html.dark) .sutta-card-heading {
-      padding: 2px 4px;
-    }
   }
 </style>
