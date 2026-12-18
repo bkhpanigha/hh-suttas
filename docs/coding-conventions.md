@@ -17,7 +17,6 @@ Prefer `function` declarations for named operations and helpers, including neste
 
 Use one blank line between distinct steps in a function, module, or component. Apply this across the codebase, including Astro frontmatter and browser scripts.
 Keep statements that form one step together.
-Apply this convention to code you add or edit.
 
 For example, keep reading an input and loading its record together. Use blank lines to separate distinct logical steps.
 
