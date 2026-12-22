@@ -958,6 +958,17 @@ a:hover {
   color: var(--off-white);
 }
 
+.bookmarks-empty {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  line-height: 1.5;
+  box-shadow: 0 0 2px 0 rgba(0, 0, 0, .40);
+}
+
+.bookmarks-empty li {
+  margin-bottom: .5rem;
+}
+
 #commentsArea summary {
   font-size: 1.1em;
   font-weight: bold;
