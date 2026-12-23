@@ -1,33 +1,27 @@
 ---
-import type { SuttaMeta } from "@lib/features/suttas";
 import { getSuttaHref } from "@lib/features/suttaLinks";
+import type { CommentRecord } from "@lib/shared-types/comments";
 
-interface RenderedComment {
-  segment: string;
-  html: string;
-}
-
-interface CommentRecord {
-  slug: string;
-  meta: SuttaMeta;
-  comments: RenderedComment[];
+interface TableCommentRecord extends CommentRecord {
+  addedLabel?: string;
 }
 
 interface Props {
-  collectionName: string;
-  records: CommentRecord[];
+  label: string;
+  records: TableCommentRecord[];
+  scrollable?: boolean;
 }
 
-const { collectionName, records } = Astro.props;
+const { label, records, scrollable = true } = Astro.props;
 ---
 
 <div
-  class="comments-table-scroll"
-  role="region"
-  aria-label={`${collectionName} comments`}
-  tabindex="0"
+  class={scrollable ? "comments-table-scroll" : undefined}
+  role={scrollable ? "region" : undefined}
+  aria-label={scrollable ? `${label} comments` : undefined}
+  tabindex={scrollable ? 0 : undefined}
 >
-  <table aria-label={`${collectionName} comments by sutta`}>
+  <table aria-label={`${label} comments by sutta`}>
     <thead class="comments-table-head">
       <tr>
         <th scope="col"><span class="comments-table-label">Passage</span></th>
@@ -35,7 +29,7 @@ const { collectionName, records } = Astro.props;
       </tr>
     </thead>
     {
-      records.map(({ slug, meta, comments }) => (
+      records.map(({ slug, meta, comments, addedLabel }) => (
         <tbody class="comments-sutta">
           <tr class="comments-sutta-heading">
             <th colspan={2} scope="rowgroup">
@@ -44,6 +38,7 @@ const { collectionName, records } = Astro.props;
                   {meta.id} — {meta.title}
                 </a>
                 {meta.heading && <span class="comments-sutta-heading-text">{meta.heading}</span>}
+                {addedLabel && <span class="comments-sutta-added">{addedLabel}</span>}
               </div>
             </th>
           </tr>
@@ -112,7 +107,12 @@ const { collectionName, records } = Astro.props;
     text-align: left;
   }
 
+  .comments-sutta:not(:last-of-type) > tr:last-child > * {
+    padding-bottom: 1rem;
+  }
+
   .comments-sutta + .comments-sutta .comments-sutta-heading > th {
+    padding-top: 1rem;
     border-top: 1px solid var(--page-border);
   }
 
@@ -132,6 +132,12 @@ const { collectionName, records } = Astro.props;
     color: var(--darker-gold);
     font-size: 0.9em;
     font-style: italic;
+  }
+
+  .comments-sutta-added {
+    color: var(--page-muted-text);
+    font-size: 0.85em;
+    font-weight: normal;
   }
 
   .comments-sutta tr:not(.comments-sutta-heading) > * {
@@ -188,6 +194,10 @@ const { collectionName, records } = Astro.props;
 
     .comments-sutta > tr:not(.comments-sutta-heading) {
       padding: 0.6rem 0.9rem;
+    }
+
+    .comments-sutta:not(:last-of-type) > tr:last-child {
+      padding-bottom: 1rem;
     }
 
     .comments-sutta > tr:not(.comments-sutta-heading) > * {

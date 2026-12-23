@@ -1,13 +1,34 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import PageHeading from "@components/ui/PageHeading.astro";
+import TabSwitcher from "@components/ui/TabSwitcher.astro";
 import CommentLibrary from "@components/features/comments/CommentLibrary.astro";
+import RecentComments from "@components/features/comments/RecentComments.astro";
 import { getAllComments } from "@lib/features/suttas";
+import type { CommentRecord } from "@lib/shared-types/comments";
 import { getYoutubePreviews } from "@lib/features/youtube/catalog";
+import { renderMarkdown } from "@lib/markdown";
 
 const comments = await getAllComments();
 const commentText = comments.flatMap((record) => record.comments.map(([, text]) => text));
+const records: CommentRecord[] = await Promise.all(
+  comments.map(async ({ slug, meta, comments: sourceComments }) => ({
+    slug,
+    meta,
+    comments: await Promise.all(
+      sourceComments.map(async ([segment, text]) => ({
+        segment,
+        html: await renderMarkdown(text),
+      })),
+    ),
+  })),
+);
 const youtubePreviews = getYoutubePreviews(commentText);
+
+const commentsTabs = [
+  { id: "collections", label: "Collections" },
+  { id: "most-recent", label: "Most Recent" },
+];
 ---
 
 <BaseLayout
@@ -15,5 +36,23 @@ const youtubePreviews = getYoutubePreviews(commentText);
   youtubePreviews={youtubePreviews}
 >
   <PageHeading title="Comments" />
-  <CommentLibrary records={comments} />
+  <TabSwitcher id="comments-tabs" label="Comments view" tabs={commentsTabs}>
+    <div
+      id="comments-tabs-panel-collections"
+      role="tabpanel"
+      aria-labelledby="comments-tabs-tab-collections"
+      data-tab-panel="collections"
+    >
+      <CommentLibrary records={records} />
+    </div>
+    <div
+      id="comments-tabs-panel-most-recent"
+      role="tabpanel"
+      aria-labelledby="comments-tabs-tab-most-recent"
+      data-tab-panel="most-recent"
+      hidden
+    >
+      <RecentComments records={records} />
+    </div>
+  </TabSwitcher>
 </BaseLayout>

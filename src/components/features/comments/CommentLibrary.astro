@@ -1,28 +1,15 @@
 ---
 import { getCollectionName } from "@lib/features/suttas";
-import type { getAllComments } from "@lib/features/suttas";
-import { renderMarkdown } from "@lib/markdown";
 import CommentTable from "./CommentTable.astro";
+import type { CommentRecord } from "@lib/shared-types/comments";
 
 interface Props {
-  records: Awaited<ReturnType<typeof getAllComments>>;
+  records: CommentRecord[];
 }
 
-const { records: sourceRecords } = Astro.props;
-const records = await Promise.all(
-  sourceRecords.map(async ({ slug, meta, comments }) => ({
-    slug,
-    meta,
-    comments: await Promise.all(
-      comments.map(async ([segment, text]) => ({
-        segment,
-        html: await renderMarkdown(text),
-      })),
-    ),
-  })),
-);
+const { records } = Astro.props;
 
-const collections = new Map<string, typeof records>();
+const collections = new Map<string, CommentRecord[]>();
 for (const record of records) {
   const name = getCollectionName(record.slug);
   const group = collections.get(name);
@@ -33,16 +20,14 @@ for (const record of records) {
 ---
 
 {
-  Array.from(collections, ([name, group]) => {
-    return (
-      <details class="comments-nikaya">
-        <summary>
-          <span>{name}</span>
-        </summary>
-        <CommentTable collectionName={name} records={group} />
-      </details>
-    );
-  })
+  Array.from(collections, ([name, group]) => (
+    <details class="comments-nikaya">
+      <summary>
+        <span>{name}</span>
+      </summary>
+      <CommentTable label={name} records={group} />
+    </details>
+  ))
 }
 
 <style>

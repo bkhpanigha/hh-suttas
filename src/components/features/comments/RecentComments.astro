@@ -1,0 +1,20 @@
+---
+import { getSuttaHistory } from "@lib/features/suttas";
+import CommentTable from "./CommentTable.astro";
+import type { CommentRecord } from "@lib/shared-types/comments";
+
+interface Props {
+  records: CommentRecord[];
+}
+
+const { records } = Astro.props;
+const commentsBySlug = new Map(records.map(({ slug, comments }) => [slug, comments]));
+const recentSuttasWithComments = getSuttaHistory().flatMap(({ slug, sutta, label }) => {
+  const comments = commentsBySlug.get(slug);
+  if (!comments?.length) return [];
+
+  return [{ slug, meta: sutta, addedLabel: label, comments }];
+});
+---
+
+<CommentTable label="Most recent" records={recentSuttasWithComments} scrollable={false} />
