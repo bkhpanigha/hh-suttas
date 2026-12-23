@@ -1,0 +1,74 @@
+---
+import { getCollectionName } from "@lib/features/suttas";
+import type { getAllComments } from "@lib/features/suttas";
+import { renderMarkdown } from "@lib/markdown";
+import CommentTable from "./CommentTable.astro";
+
+interface Props {
+  records: Awaited<ReturnType<typeof getAllComments>>;
+}
+
+const { records: sourceRecords } = Astro.props;
+const records = await Promise.all(
+  sourceRecords.map(async ({ slug, meta, comments }) => ({
+    slug,
+    meta,
+    comments: await Promise.all(
+      comments.map(async ([segment, text]) => ({
+        segment,
+        html: await renderMarkdown(text),
+      })),
+    ),
+  })),
+);
+
+const collections = new Map<string, typeof records>();
+for (const record of records) {
+  const name = getCollectionName(record.slug);
+  const group = collections.get(name);
+
+  if (group) group.push(record);
+  else collections.set(name, [record]);
+}
+---
+
+{
+  Array.from(collections, ([name, group]) => {
+    return (
+      <details class="comments-nikaya">
+        <summary>
+          <span>{name}</span>
+        </summary>
+        <CommentTable collectionName={name} records={group} />
+      </details>
+    );
+  })
+}
+
+<style>
+  .comments-nikaya {
+    border-bottom: 1px solid var(--page-border);
+  }
+
+  .comments-nikaya > summary {
+    padding: 0.8rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .comments-nikaya > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .comments-nikaya > summary > span:first-child::before {
+    display: inline-block;
+    width: 1.1em;
+    color: var(--page-muted-text);
+    content: "▸";
+    transition: transform 150ms ease;
+  }
+
+  .comments-nikaya[open] > summary > span:first-child::before {
+    transform: rotate(90deg);
+  }
+</style>

@@ -1,7 +1,19 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
+import PageHeading from "@components/ui/PageHeading.astro";
+import CommentLibrary from "@components/features/comments/CommentLibrary.astro";
+import { getAllComments } from "@lib/features/suttas";
+import { getYoutubePreviews } from "@lib/features/youtube/catalog";
+
+const comments = await getAllComments();
+const commentText = comments.flatMap((record) => record.comments.map(([, text]) => text));
+const youtubePreviews = getYoutubePreviews(commentText);
 ---
 
-<BaseLayout title="Comments | Hillside Hermitage Sutta Translations">
-  <p>TODO</p>
+<BaseLayout
+  title="Comments | Hillside Hermitage Sutta Translations"
+  youtubePreviews={youtubePreviews}
+>
+  <PageHeading title="Comments" />
+  <CommentLibrary records={comments} />
 </BaseLayout>

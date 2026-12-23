@@ -1,0 +1,206 @@
+---
+import type { SuttaMeta } from "@lib/features/suttas";
+import { getSuttaHref } from "@lib/features/suttaLinks";
+
+interface RenderedComment {
+  segment: string;
+  html: string;
+}
+
+interface CommentRecord {
+  slug: string;
+  meta: SuttaMeta;
+  comments: RenderedComment[];
+}
+
+interface Props {
+  collectionName: string;
+  records: CommentRecord[];
+}
+
+const { collectionName, records } = Astro.props;
+---
+
+<div
+  class="comments-table-scroll"
+  role="region"
+  aria-label={`${collectionName} comments`}
+  tabindex="0"
+>
+  <table aria-label={`${collectionName} comments by sutta`}>
+    <thead class="comments-table-head">
+      <tr>
+        <th scope="col"><span class="comments-table-label">Passage</span></th>
+        <th scope="col"><span class="comments-table-label">Comment</span></th>
+      </tr>
+    </thead>
+    {
+      records.map(({ slug, meta, comments }) => (
+        <tbody class="comments-sutta">
+          <tr class="comments-sutta-heading">
+            <th colspan={2} scope="rowgroup">
+              <div class="comments-sutta-title-row">
+                <a class="comments-sutta-title" href={getSuttaHref(slug)}>
+                  {meta.id} — {meta.title}
+                </a>
+                {meta.heading && <span class="comments-sutta-heading-text">{meta.heading}</span>}
+              </div>
+            </th>
+          </tr>
+          {comments.map(({ segment, html }) => (
+            <tr>
+              <th scope="row" class="comments-ref">
+                <a href={getSuttaHref(slug, segment)}>{segment.split(":")[1]}</a>
+              </th>
+              <td class="comments-text" set:html={html} />
+            </tr>
+          ))}
+        </tbody>
+      ))
+    }
+  </table>
+</div>
+
+<style>
+  .comments-table-scroll {
+    max-height: min(70vh, 48rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+    background: var(--control-surface);
+  }
+
+  .comments-table-scroll:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  table {
+    width: 100%;
+    border-spacing: 0;
+    border-collapse: separate;
+    color: var(--page-text);
+  }
+
+  .comments-table-head {
+    height: 0;
+  }
+
+  .comments-table-head th {
+    height: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .comments-table-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .comments-sutta-heading > th {
+    padding: 0.8rem 0.9rem;
+    text-align: left;
+  }
+
+  .comments-sutta + .comments-sutta .comments-sutta-heading > th {
+    border-top: 1px solid var(--page-border);
+  }
+
+  .comments-sutta-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+  }
+
+  .comments-sutta-title {
+    font-weight: bold;
+    text-decoration: none;
+  }
+
+  .comments-sutta-heading-text {
+    color: var(--darker-gold);
+    font-size: 0.9em;
+    font-style: italic;
+  }
+
+  .comments-sutta tr:not(.comments-sutta-heading) > * {
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .comments-ref {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .comments-ref a {
+    display: inline-block;
+    min-width: 3.5em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.25rem;
+    background: rgba(var(--darker-gold-rgb), 0.15);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .comments-ref a:hover {
+    background: rgba(var(--darker-gold-rgb), 0.3);
+  }
+
+  .comments-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .comments-text :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .comments-text :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 40rem) {
+    table {
+      display: block;
+      min-width: 0;
+    }
+
+    .comments-sutta,
+    .comments-sutta > tr,
+    .comments-sutta > tr > * {
+      display: block;
+    }
+
+    .comments-sutta > tr:not(.comments-sutta-heading) {
+      padding: 0.6rem 0.9rem;
+    }
+
+    .comments-sutta > tr:not(.comments-sutta-heading) > * {
+      padding: 0;
+      border: 0;
+    }
+
+    .comments-sutta > tr:not(.comments-sutta-heading) > * + * {
+      margin-top: 0.3rem;
+    }
+
+    .comments-ref {
+      width: auto;
+    }
+  }
+</style>
