@@ -6,14 +6,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "typecheck": "astro check",
-    "test": "npm run typecheck && npm run build",
-    "format": "prettier --write src astro.config.mjs tsconfig.json package.json .prettierrc.json",
-    "format:check": "prettier --check src astro.config.mjs tsconfig.json package.json .prettierrc.json"
+    "check": "astro check",
+    "test": "npm run build && playwright test",
+    "format": "prettier --write src playwright.config.ts astro.config.mjs tsconfig.json package.json .prettierrc.json",
+    "format:check": "prettier --check src playwright.config.ts astro.config.mjs tsconfig.json package.json .prettierrc.json"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-remark": "^6.3.11",
+    "@playwright/test": "1.65.2",
     "@types/node": "^22.20.7",
     "astro": "^5.0.0",
     "prettier": "^3.10.1",

@@ -3,6 +3,13 @@ old
 .DS_Store
 dist/
 .astro/
+node_modules
+playwright-report/
+test-results/
+
+suttas/translation_en_new
+suttas/comment_new
+scripts/copy_translations.sh
 suttas/translation_en/an/an9/an9.41_translation-en-sujato.json
 suttas/comment/mn/mn41_comment-en-sujato-en-sujato.json
 suttas/comment/mn/mn43_comment-en-sujato-en-sujato.json
@@ -423,7 +430,3 @@ suttas/comment/mn/mn149_comment.json
 suttas/comment/mn/mn150_comment.json
 suttas/comment/mn/mn151_comment.json
 suttas/comment/mn/mn152_comment.json
-suttas/translation_en_new
-suttas/comment_new
-scripts/copy_translations.sh
-node_modules
