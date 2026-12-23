@@ -31,6 +31,7 @@
   --deep-bronze: #7a622b;
   --slate-gray: #444444;
   --card-bg: #fafbfc;
+  --tab-track-surface: #e6e6e6;
   --control-surface: #fff;
   --control-active-surface: #fff;
   --control-border: #c9c9c9;
@@ -70,6 +71,7 @@ html.dark {
   --sidebar-title: #e0e0e0;
   --sidebar-text: #bbbbbb;
   --sidebar-text-hover: #1e1e1e;
+  --tab-track-surface: var(--dark-card-bg);
   --control-surface: var(--dark-card-bg);
   --control-active-surface: var(--deep-bronze);
   --control-border: var(--slate-gray);
