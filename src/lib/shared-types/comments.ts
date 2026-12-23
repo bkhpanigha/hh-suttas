@@ -1,4 +1,4 @@
-import type { SuttaMeta } from "@lib/features/suttas";
+import type { SuttaMeta } from "@lib/shared-types/suttas";
 
 export interface RenderedComment {
   segment: string;

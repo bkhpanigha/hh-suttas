@@ -1,6 +1,7 @@
 import videosData from "../../../../python/generated/available_videos.json";
 import playlistsData from "../../../../python/generated/available_playlists.json";
 
+import type { YoutubePreviews } from "@lib/shared-types/youtube";
 import { getYouTubeVideoId } from "./url";
 
 const youtubeLinkPattern = /https?:\/\/(?:(?:(?:www|m)\.)?youtube\.com|youtu\.be)\/[^\s"'<>)]*/gi;
@@ -16,24 +17,6 @@ interface VideoInfo {
 interface PlaylistInfo {
   name: string;
   video_count: number;
-}
-
-export interface VideoPreview {
-  title: string;
-  channel: string;
-  duration: string;
-  thumbnail: string;
-}
-
-export interface PlaylistPreview {
-  title: string;
-  channel: string;
-  videoCount: number;
-}
-
-export interface YoutubePreviews {
-  videos: Record<string, VideoPreview>;
-  playlists: Record<string, PlaylistPreview>;
 }
 
 const videoCatalog = (
