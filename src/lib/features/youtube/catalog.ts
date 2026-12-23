@@ -3,7 +3,7 @@ import playlistsData from "../../../../python/generated/available_playlists.json
 
 import { getYouTubeVideoId } from "./url";
 
-const youtubeLinkPattern = /https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s"'<>)]*/gi;
+const youtubeLinkPattern = /https?:\/\/(?:(?:(?:www|m)\.)?youtube\.com|youtu\.be)\/[^\s"'<>)]*/gi;
 const encodedAmpersandPattern = /&amp;/gi;
 const trailingLinkPunctuationPattern = /[.,!?]+$/;
 
