@@ -1,6 +1,13 @@
 {
     "available_videos": {
         "Hillside Hermitage": {
+            "7420fJIhjVQ": {
+                "title": "When Other People Make You Miserable",
+                "thumbnails": {
+                    "maxresdefault": "https://i.ytimg.com/vi/7420fJIhjVQ/maxresdefault.jpg"
+                },
+                "duration": "04:20"
+            },
             "BYnqPJcDL5g": {
                 "title": "Why Nothing Satisfies You Anymore",
                 "thumbnails": {
@@ -3811,6 +3818,13 @@
             }
         },
         "Samanadipa Hermitage": {
+            "EmCgp6Knb4w": {
+                "title": "The Danger (and Benefits) of Ascetic Practices",
+                "thumbnails": {
+                    "maxresdefault": "https://i.ytimg.com/vi/EmCgp6Knb4w/maxresdefault.jpg"
+                },
+                "duration": "29:39"
+            },
             "UyBw6CzVMZY": {
                 "title": "The Right Conditions for Teaching Dhamma",
                 "thumbnails": {
