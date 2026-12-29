@@ -18,7 +18,7 @@ export default defineConfig({
     },
     {
       name: "chromium-bfcache-enabled",
-      testMatch: "**/settings-restoration.spec.ts",
+      testMatch: ["**/settings-restoration.spec.ts", "**/bookmarks/restoration.spec.ts"],
       use: {
         browserName: "chromium",
         launchOptions: { ignoreDefaultArgs: ["--disable-back-forward-cache"] },
