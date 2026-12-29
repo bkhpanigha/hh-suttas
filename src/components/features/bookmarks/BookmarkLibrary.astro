@@ -24,12 +24,11 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
   <BookmarkLabelEditor />
 
-  <p class="bookmark-error" role="alert" data-bookmark-error hidden></p>
-
   <BookmarksEmptyState />
 
   <section class="labels-section" aria-labelledby="bookmark-labels-title">
     <h2 id="bookmark-labels-title">Labels</h2>
+    <p class="bookmark-error" role="alert" data-bookmark-error hidden></p>
     <div class="bookmark-groups" data-bookmark-groups></div>
   </section>
 
@@ -46,6 +45,8 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
 <script>
   import {
+    bookmarkLoadErrorMessage,
+    bookmarkSaveErrorMessage,
     bookmarksStorageKey,
     createBookmarkLabel,
     deleteBookmarkLabel,
@@ -398,7 +399,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       try {
         previous = readBookmarks();
       } catch {
-        onError("Failed to load bookmarks.");
+        onError(bookmarkLoadErrorMessage);
         return;
       }
 
@@ -407,7 +408,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
         try {
           writeBookmarks(result.data);
         } catch {
-          onError("Failed to save bookmarks.");
+          onError(bookmarkSaveErrorMessage);
           return;
         }
       }
@@ -518,7 +519,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
         fileActions.hidden = false;
         bookmarkGroups.replaceChildren();
         empty.hidden = true;
-        showError("Failed to load bookmarks.");
+        showError(bookmarkLoadErrorMessage);
         return;
       }
 
@@ -594,7 +595,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       try {
         data = readBookmarks();
       } catch {
-        onError("Failed to load bookmarks.");
+        onError(bookmarkLoadErrorMessage);
         return false;
       }
 
@@ -608,7 +609,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       try {
         writeBookmarks(data);
       } catch {
-        onError("Failed to save bookmarks.");
+        onError(bookmarkSaveErrorMessage);
         return false;
       }
 
@@ -675,7 +676,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
   .bookmark-error {
     color: var(--page-text);
-    margin: 0 0 1rem;
+    margin: 1rem 0;
     font-family: var(--font-sans);
     font-size: 0.9rem;
   }

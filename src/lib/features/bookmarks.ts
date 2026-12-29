@@ -2,6 +2,8 @@ import type { BookmarkCatalog, BookmarkData } from "@lib/shared-types/bookmarks"
 
 export const bookmarksStorageKey = "bookmarksData";
 export const unlabelledBookmarkGroup = "unlabeled";
+export const bookmarkLoadErrorMessage = "Failed to load bookmarks.";
+export const bookmarkSaveErrorMessage = "Failed to save bookmarks.";
 
 export interface BookmarkLabelOption {
   name: string;

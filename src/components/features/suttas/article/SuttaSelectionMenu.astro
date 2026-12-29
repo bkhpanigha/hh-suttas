@@ -30,6 +30,8 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
 
 <script>
   import {
+    bookmarkLoadErrorMessage,
+    bookmarkSaveErrorMessage,
     getBookmarkLabelOptions,
     readBookmarks,
     saveSelectedBookmark,
@@ -102,7 +104,7 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
           ? "Bookmark added."
           : result === "duplicate"
             ? "Already bookmarked."
-            : "Failed to save bookmarks.";
+            : bookmarkSaveErrorMessage;
       choose.hidden = result === "error";
       snackbar.hidden = false;
     }
@@ -130,7 +132,7 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
         positionPopover();
         (options.querySelector("input") ?? confirm)?.focus();
       } catch {
-        message.textContent = "Failed to load bookmarks.";
+        message.textContent = bookmarkLoadErrorMessage;
       }
     });
 
@@ -151,7 +153,7 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
         }
         writeBookmarks(data);
       } catch {
-        error.textContent = "Failed to save bookmarks.";
+        error.textContent = bookmarkSaveErrorMessage;
         error.hidden = false;
         return;
       }
