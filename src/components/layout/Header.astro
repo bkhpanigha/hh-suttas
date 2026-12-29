@@ -98,6 +98,17 @@ import {
     header?.querySelectorAll<HTMLButtonElement>("[data-panel-toggle]") ?? [],
   );
 
+  header?.addEventListener(
+    "touchstart",
+    ({ target }) => {
+      if (!(target instanceof Element) || !target.closest("a, button")) return;
+
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) selection.removeAllRanges();
+    },
+    { passive: true },
+  );
+
   for (const button of buttons) {
     button.addEventListener("click", () => toggleHeaderPanel(button, buttons));
   }
