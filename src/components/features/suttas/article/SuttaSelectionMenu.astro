@@ -168,7 +168,7 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
     form.addEventListener("submit", submitLabels);
     dismiss.addEventListener("click", dismissFeedback);
 
-    return showFeedback;
+    return { showFeedback, dismissFeedback };
   }
 
   function clipRange(range: Range, element: Element): Range | null {
@@ -216,13 +216,14 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
     return { range, url: url.href, bookmark: url.hash.slice(1) };
   }
 
-  function positionMenu(menu: HTMLElement, range: Range) {
+  function positionDesktopMenu(menu: HTMLElement, range: Range) {
     const visible = Array.from(range.getClientRects()).filter(
       (rect) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight,
     );
-    if (!visible.length) return;
-
-    menu.hidden = false;
+    if (!visible.length) {
+      menu.hidden = true;
+      return;
+    }
 
     const first = visible[0];
     const last = visible[visible.length - 1];
@@ -234,47 +235,52 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
     const above = first.top - bounds.height - gap;
     const top = above >= minTop ? above : last.bottom + gap;
     const left = first.left + (first.width - bounds.width) / 2;
+    const maxTop = innerHeight - bounds.height - gap;
+    const maxLeft = document.documentElement.clientWidth - bounds.width - gap;
 
-    menu.style.top = `${Math.max(minTop, Math.min(top, innerHeight - bounds.height - gap))}px`;
-    menu.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - bounds.width - gap))}px`;
+    menu.style.top = `${Math.max(minTop, Math.min(top, maxTop))}px`;
+    menu.style.left = `${Math.max(gap, Math.min(left, maxLeft))}px`;
   }
 
   function mountSelectionMenu(
     menu: HTMLElement,
     body: HTMLElement,
-    showFeedback: ReturnType<typeof mountBookmarkFeedback>,
+    { showFeedback, dismissFeedback }: ReturnType<typeof mountBookmarkFeedback>,
   ) {
-    let pointerDown = false;
+    let waitingForPointerUp = false;
     let touchSelection = false;
-    let timer = 0;
     let selectedUrl = "";
     let selectedBookmark = "";
 
     const copyButton = menu.querySelector<HTMLButtonElement>("[data-copy-selection-link]")!;
     const status = menu.querySelector<HTMLElement>("[data-selection-status]")!;
 
-    function hide() {
-      window.clearTimeout(timer);
-      menu.hidden = true;
+    function hideDesktopMenu() {
+      if (!touchSelection) menu.hidden = true;
     }
 
-    function show() {
-      hide();
-      if (pointerDown) return;
-
+    function updateMenu() {
       const passage = selectedPassage(body);
-      if (!passage) return;
+      if (!passage) {
+        menu.hidden = true;
+        return;
+      }
 
+      dismissFeedback();
       selectedUrl = passage.url;
       selectedBookmark = passage.bookmark;
       copyButton.textContent = "Copy link";
       status.textContent = "";
-      positionMenu(menu, passage.range);
-    }
 
-    function scheduleShow() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(show, touchSelection ? 300 : 0);
+      menu.classList.toggle("touch-selection", touchSelection);
+      menu.hidden = false;
+      if (touchSelection) {
+        menu.style.top = "";
+        menu.style.left = "";
+        return;
+      }
+
+      positionDesktopMenu(menu, passage.range);
     }
 
     document.addEventListener("pointerdown", (event) => {
@@ -283,37 +289,39 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
         return;
       }
 
-      pointerDown = true;
       touchSelection = event.pointerType === "touch";
-      hide();
+      waitingForPointerUp = !touchSelection;
+      hideDesktopMenu();
     });
     document.addEventListener("pointerup", () => {
-      pointerDown = false;
-      scheduleShow();
+      if (!waitingForPointerUp) return;
+      waitingForPointerUp = false;
+      updateMenu();
     });
     document.addEventListener("pointercancel", () => {
-      pointerDown = false;
-      hide();
+      waitingForPointerUp = false;
+      hideDesktopMenu();
     });
     document.addEventListener("selectionchange", () => {
-      if (menu.contains(document.activeElement)) return;
-      hide();
-      if (!pointerDown) scheduleShow();
+      if (waitingForPointerUp || menu.contains(document.activeElement)) return;
+      updateMenu();
     });
     window.addEventListener("blur", () => {
-      pointerDown = false;
-      hide();
+      waitingForPointerUp = false;
+      menu.hidden = true;
     });
     document.addEventListener(
       "scroll",
       (event) => {
-        if (!(event.target instanceof Node) || !menu.contains(event.target)) hide();
+        if (event.target instanceof Node && menu.contains(event.target)) return;
+        hideDesktopMenu();
       },
       { capture: true, passive: true },
     );
-    window.addEventListener("resize", hide);
+    window.addEventListener("resize", hideDesktopMenu);
     menu.addEventListener("focusout", (event) => {
-      if (!menu.contains(event.relatedTarget as Node | null)) hide();
+      if (menu.contains(event.relatedTarget as Node | null)) return;
+      if (!touchSelection || window.getSelection()?.isCollapsed) menu.hidden = true;
     });
 
     copyButton.addEventListener("click", async () => {
@@ -338,7 +346,7 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
       const result = saveSelectedBookmark(selectedBookmark, slug);
       showFeedback(selectedBookmark, result);
       window.getSelection()?.removeAllRanges();
-      hide();
+      menu.hidden = true;
     });
   }
 
@@ -382,6 +390,16 @@ import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPic
   }
   .selection-menu[hidden] {
     display: none;
+  }
+  .selection-menu.touch-selection {
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16rem;
+  }
+  .selection-menu.touch-selection button {
+    flex: 1;
+    min-height: 2.75rem;
   }
   .selection-divider {
     align-self: stretch;
