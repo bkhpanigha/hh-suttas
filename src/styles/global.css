@@ -33,10 +33,12 @@
   --card-bg: #fafbfc;
   --tab-track-surface: #e6e6e6;
   --control-surface: #fff;
+  --control-hover-surface: color-mix(in srgb, var(--page-text) 8%, transparent);
   --control-active-surface: #fff;
   --control-border: #c9c9c9;
   --control-muted-text: #555;
   --control-active-text: #1a1a1a;
+  --control-error-text: #b42318;
 
   /* Theme roles: use these for content colors instead of browser defaults. */
   --page-background: var(--lighter-off-white);
@@ -73,10 +75,12 @@ html.dark {
   --sidebar-text-hover: #1e1e1e;
   --tab-track-surface: var(--dark-card-bg);
   --control-surface: var(--dark-card-bg);
+  --control-hover-surface: color-mix(in srgb, var(--page-text) 12%, transparent);
   --control-active-surface: var(--deep-bronze);
   --control-border: var(--slate-gray);
   --control-muted-text: #bbb;
   --control-active-text: #fff;
+  --control-error-text: #ff8a80;
 }
 
 html {
@@ -107,6 +111,68 @@ body {
   color: var(--page-text);
   background-color: var(--page-background);
   font-family: var(--font-serif);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.primary-button,
+.secondary-button,
+.tertiary-button {
+  box-sizing: border-box;
+  border-radius: 0.4rem;
+  font: 0.9rem var(--font-sans);
+  cursor: pointer;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.primary-button {
+  border: 1px solid var(--deep-bronze);
+  background: var(--deep-bronze);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary-button:hover {
+  filter: brightness(1.12);
+}
+
+.secondary-button {
+  border: 1px solid var(--control-border);
+  background: var(--control-surface);
+  color: var(--page-text);
+}
+
+.secondary-button:hover {
+  background: var(--control-hover-surface);
+}
+
+.tertiary-button {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--page-muted-text);
+}
+
+.tertiary-button:hover {
+  color: var(--page-link);
+  text-decoration: underline;
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.tertiary-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .icon-button {

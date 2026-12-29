@@ -1,0 +1,221 @@
+<div
+  id="label-form"
+  class="label-editor-popover"
+  data-label-editor
+  popover="auto"
+  role="dialog"
+  aria-labelledby="label-editor-title"
+>
+  <form novalidate>
+    <label id="label-editor-title" for="bookmark-label">Label name</label>
+    <input id="bookmark-label" type="text" placeholder="Label name" autocomplete="off" required />
+    <p id="label-editor-error" data-label-editor-error role="alert" hidden></p>
+    <div class="form-actions">
+      <button type="submit" class="primary-button">Confirm</button>
+      <button type="button" class="tertiary-button" data-cancel-label-editor>Cancel</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  import type { BookmarkLabelSubmission } from "@lib/shared-types/bookmarks";
+
+  function mountLabelEditor(labelEditor: HTMLElement, root: HTMLElement) {
+    const form = labelEditor.querySelector("form")!;
+    const labelInput = form.querySelector<HTMLInputElement>("input")!;
+    const editorError = form.querySelector<HTMLElement>("[data-label-editor-error]")!;
+    const createLabelButtons = root.querySelectorAll<HTMLButtonElement>("[data-open-create-label]");
+    let activeLabelEditor: { trigger: HTMLButtonElement; label?: string } | undefined;
+
+    function positionLabelEditor() {
+      if (!activeLabelEditor || !labelEditor.matches(":popover-open")) return;
+
+      const { trigger } = activeLabelEditor;
+      if (!trigger.isConnected) return;
+
+      const anchor = trigger.getBoundingClientRect();
+      const bounds = labelEditor.getBoundingClientRect();
+      const gap = 8;
+      const left = Math.max(gap, Math.min(anchor.left, innerWidth - bounds.width - gap));
+      const below = anchor.bottom + gap;
+      const above = anchor.top - bounds.height - gap;
+      const top = below + bounds.height <= innerHeight - gap || above < gap ? below : above;
+      labelEditor.style.left = `${left}px`;
+      labelEditor.style.top = `${Math.max(gap, Math.min(top, innerHeight - bounds.height - gap))}px`;
+    }
+
+    function closeLabelEditor(returnFocus = true) {
+      const trigger = activeLabelEditor?.trigger;
+      if (labelEditor.matches(":popover-open")) labelEditor.hidePopover();
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+      activeLabelEditor = undefined;
+      if (returnFocus && trigger?.isConnected) trigger.focus();
+    }
+
+    function openLabelEditor(trigger: HTMLButtonElement, label?: string) {
+      closeLabelEditor(false);
+      activeLabelEditor = { trigger, label };
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.setAttribute("aria-controls", labelEditor.id);
+      trigger.setAttribute("aria-haspopup", "dialog");
+      labelInput.value = label ?? "";
+      clearLabelError();
+      labelEditor.showPopover();
+      positionLabelEditor();
+      labelInput.focus();
+      labelInput.select();
+    }
+
+    function clearLabelError() {
+      editorError.hidden = true;
+      editorError.textContent = "";
+      labelInput.removeAttribute("aria-invalid");
+      labelInput.removeAttribute("aria-describedby");
+    }
+
+    function showLabelError(message: string) {
+      editorError.textContent = message;
+      editorError.hidden = false;
+      labelInput.setAttribute("aria-invalid", "true");
+      labelInput.setAttribute("aria-describedby", editorError.id);
+      const bounds = labelEditor.getBoundingClientRect();
+      const gap = 8;
+      const top = Math.max(gap, Math.min(bounds.top, innerHeight - bounds.height - gap));
+      labelEditor.style.top = `${top}px`;
+      labelInput.focus({ preventScroll: true });
+    }
+
+    function submitLabel(event: SubmitEvent) {
+      event.preventDefault();
+      const name = labelInput.value.trim();
+      const editing = activeLabelEditor;
+      if (!editing) return;
+      if (!name) {
+        showLabelError("Name cannot be empty.");
+        return;
+      }
+
+      if (name === editing.label) {
+        closeLabelEditor();
+        return;
+      }
+
+      const detail: BookmarkLabelSubmission = {
+        label: editing.label,
+        name,
+        onError: showLabelError,
+        onSaved() {
+          if (activeLabelEditor !== editing) return;
+
+          closeLabelEditor(false);
+          const trigger =
+            editing.label === undefined
+              ? Array.from(createLabelButtons).find((button) => button.getClientRects().length)
+              : Array.from(root.querySelectorAll<HTMLButtonElement>("[data-rename-label]")).find(
+                  (button) => button.dataset.labelName === name,
+                );
+          trigger?.focus();
+        },
+      };
+      labelEditor.dispatchEvent(
+        new CustomEvent("bookmark-label-submit", { bubbles: true, detail }),
+      );
+    }
+
+    for (const button of createLabelButtons) {
+      button.setAttribute("aria-haspopup", "dialog");
+    }
+
+    root.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+
+      const trigger = event.target.closest<HTMLButtonElement>(
+        "[data-open-create-label], [data-rename-label]",
+      );
+      if (trigger) openLabelEditor(trigger, trigger.dataset.labelName);
+    });
+    labelEditor.addEventListener("toggle", () => {
+      if (!labelEditor.matches(":popover-open")) closeLabelEditor(false);
+    });
+    window.addEventListener("resize", positionLabelEditor);
+    window.addEventListener("scroll", positionLabelEditor, { capture: true, passive: true });
+    labelInput.addEventListener("input", clearLabelError);
+    form
+      .querySelector("[data-cancel-label-editor]")!
+      .addEventListener("click", () => closeLabelEditor());
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLabelEditor();
+      }
+    });
+    form.addEventListener("submit", submitLabel);
+  }
+
+  const editor = document.getElementById("label-form");
+  const library = editor?.closest<HTMLElement>("[data-bookmark-library]");
+  if (editor && library) mountLabelEditor(editor, library);
+</script>
+
+<style>
+  .label-editor-popover {
+    box-sizing: border-box;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0.65rem;
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+    background: var(--card-bg);
+    color: var(--page-text);
+    box-shadow: 0 0.5rem 1.25rem #0003;
+    font-family: var(--font-sans);
+    width: min(17rem, calc(100vw - 1rem));
+    max-height: calc(100vh - 1rem);
+    overflow: auto;
+  }
+
+  :global(html.dark) .label-editor-popover {
+    border-color: var(--control-border);
+    background: var(--dark-card-bg);
+    box-shadow: 0 0.5rem 1.25rem #0008;
+  }
+
+  .label-editor-popover form {
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .label-editor-popover label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .label-editor-popover input {
+    box-sizing: border-box;
+    min-height: 2.4rem;
+    min-width: 0;
+    width: 100%;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--control-border);
+    border-radius: 0.4rem;
+    background: var(--control-surface);
+    color: var(--page-text);
+    font: 0.9rem var(--font-sans);
+  }
+
+  :global(html.dark) .label-editor-popover input::placeholder {
+    color: var(--control-muted-text);
+  }
+
+  .label-editor-popover p {
+    margin: 0;
+    color: var(--control-error-text);
+  }
+</style>

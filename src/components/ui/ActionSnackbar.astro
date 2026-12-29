@@ -1,0 +1,122 @@
+---
+interface Props {
+  actionLabel?: string;
+  dismissible?: boolean;
+}
+
+const { actionLabel = "Undo", dismissible = false } = Astro.props;
+---
+
+<div class="snackbar" data-snackbar hidden>
+  <span class="snackbar-message" role="status" aria-live="polite" data-snackbar-message></span>
+  <div class="snackbar-actions">
+    <button type="button" data-snackbar-action>{actionLabel}</button>
+    {
+      dismissible && (
+        <button type="button" data-snackbar-dismiss>
+          Dismiss
+        </button>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .snackbar {
+    position: fixed;
+    z-index: 10;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    box-sizing: border-box;
+    padding: 0.65rem 0.75rem 0.65rem 1rem;
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+    background: #292726;
+    color: var(--off-white);
+    box-shadow: 0 0.4rem 1.25rem #0003;
+    font: 0.9rem var(--font-sans);
+  }
+
+  :global(html.dark) .snackbar {
+    background: #34363d;
+  }
+
+  .snackbar[hidden] {
+    display: none;
+  }
+
+  .snackbar-message {
+    overflow-wrap: anywhere;
+  }
+
+  .snackbar-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  button {
+    flex-shrink: 0;
+    min-height: 2.4rem;
+    padding: 0.4rem 0.4rem;
+    border: 0;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:hover {
+    text-decoration: underline;
+  }
+
+  [data-snackbar-action] {
+    font-weight: 700;
+  }
+
+  [data-snackbar-dismiss] {
+    font-weight: 400;
+  }
+
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (width < 480px) {
+    .snackbar {
+      width: calc(100vw - 2rem);
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.65rem 0.75rem;
+    }
+
+    .snackbar-message {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .snackbar-actions {
+      gap: clamp(0.35rem, 2vw, 0.85rem);
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    button {
+      padding-inline: 0.35rem;
+    }
+  }
+</style>

@@ -10,7 +10,7 @@ const { content, commentNumbers } = Astro.props;
 const segments = Object.entries(content.html);
 ---
 
-<div class="sutta-body" data-sutta-body>
+<div class="sutta-body" data-sutta-body data-sutta-slug={content.slug}>
   {
     segments.map(([id, html]) => {
       const [opening = "", closing = ""] = html.split("{}");

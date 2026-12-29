@@ -1,0 +1,82 @@
+---
+interface Props {
+  emptyMessage?: string;
+  showError?: boolean;
+}
+
+const { emptyMessage, showError = false } = Astro.props;
+---
+
+<div class="bookmark-label-menu" data-label-picker>
+  <form>
+    <div class="label-options" data-label-options></div>
+    {
+      emptyMessage && (
+        <p data-label-empty hidden>
+          {emptyMessage}
+        </p>
+      )
+    }
+    {showError && <p data-label-error role="alert" hidden />}
+    <div class="form-actions">
+      <button type="submit" class="primary-button" data-confirm-labels>Confirm</button>
+      <button type="button" class="tertiary-button" data-cancel-labels>Cancel</button>
+    </div>
+    <template data-label-option-template>
+      <label class="label-option">
+        <input type="checkbox" />
+        <span></span>
+      </label>
+    </template>
+  </form>
+</div>
+
+<style>
+  .bookmark-label-menu {
+    box-sizing: border-box;
+    padding: 0.65rem;
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+    background: var(--card-bg);
+    color: var(--page-text);
+    box-shadow: 0 0.5rem 1.25rem #0003;
+    font-family: var(--font-sans);
+  }
+
+  :global(html.dark) .bookmark-label-menu {
+    background: var(--dark-card-bg);
+    border-color: var(--control-border);
+    box-shadow: 0 0.5rem 1.25rem #0008;
+  }
+
+  .bookmark-label-menu :global(input:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .bookmark-label-menu :global(.label-option input) {
+    accent-color: var(--deep-bronze);
+  }
+
+  :global(html.dark) .bookmark-label-menu :global(.label-option input) {
+    accent-color: var(--gold);
+  }
+
+  .bookmark-label-menu :global(.label-options) {
+    display: grid;
+    gap: 0.3rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .bookmark-label-menu :global(.label-option) {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  [data-label-error] {
+    margin: 0 0 0.65rem;
+    color: var(--control-error-text);
+  }
+</style>

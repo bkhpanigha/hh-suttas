@@ -1,0 +1,192 @@
+---
+import BookmarkLabelPicker from "./BookmarkLabelPicker.astro";
+---
+
+<article class="bookmark-card">
+  <header class="bookmark-card-heading">
+    <a class="bookmark-card-title" data-passage-link>
+      <span data-passage-title></span>
+      <span class="bookmark-card-reference" data-passage-reference></span>
+    </a>
+  </header>
+  <blockquote class="passage-text" data-passage-text></blockquote>
+  <button type="button" class="expand-passage tertiary-button" data-expand-passage hidden>
+    Show more
+  </button>
+  <footer class="bookmark-card-actions">
+    <a class="open-passage" data-open-passage>Open</a>
+    <details class="bookmark-card-labels" data-bookmark-labels>
+      <summary>Labels</summary>
+      <div class="label-menu"><BookmarkLabelPicker /></div>
+    </details>
+    <button type="button" class="tertiary-button" data-delete-bookmark>Remove</button>
+  </footer>
+</article>
+
+<style>
+  .bookmark-card {
+    position: relative;
+    min-width: 0;
+    padding: 1rem;
+    background: var(--control-surface);
+    border: 1px solid var(--page-border);
+    border-radius: 0.5rem;
+  }
+
+  .bookmark-card-heading {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .bookmark-card-title {
+    font-weight: 600;
+  }
+
+  .bookmark-card-reference {
+    display: inline-block;
+    max-width: 100%;
+    color: var(--page-muted-text);
+    font: 0.85rem/1.5 var(--font-sans);
+  }
+
+  .passage-text {
+    margin: 0.85rem 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .passage-text:has(+ .expand-passage:not([hidden])) {
+    margin-bottom: 0.25rem;
+  }
+
+  .expand-passage.tertiary-button {
+    min-height: auto;
+    margin: 0 0 0.85rem;
+    padding: 0;
+    color: var(--page-link);
+  }
+
+  .passage-clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+  }
+
+  .bookmark-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+  }
+
+  .open-passage {
+    --open-surface: rgba(var(--darker-gold-rgb), 0.15);
+    --open-hover-surface: rgba(var(--darker-gold-rgb), 0.25);
+    --open-border: rgba(var(--darker-gold-rgb), 0.5);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.4rem;
+    box-sizing: border-box;
+    padding: 0.4rem 0.75rem;
+    color: var(--page-text);
+    background: var(--open-surface);
+    border: 1px solid var(--open-border);
+    border-radius: 0.4rem;
+    text-decoration: none;
+  }
+
+  :global(html.dark) .open-passage {
+    --open-surface: rgba(var(--darker-gold-rgb), 0.25);
+    --open-hover-surface: rgba(var(--darker-gold-rgb), 0.4);
+    --open-border: var(--darker-gold);
+  }
+
+  .open-passage:hover {
+    background: var(--open-hover-surface);
+    border-color: var(--darker-gold);
+  }
+
+  .bookmark-card-labels {
+    position: relative;
+  }
+
+  .bookmark-card-labels > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2.4rem;
+    box-sizing: border-box;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--control-border);
+    border-radius: 0.4rem;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .bookmark-card-labels > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bookmark-card-labels > summary::before {
+    content: "▸";
+    color: var(--page-muted-text);
+    font-size: 1em;
+    line-height: 1;
+    transition: transform 150ms ease;
+  }
+
+  .bookmark-card-labels[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  .bookmark-card-labels > summary:hover {
+    background: var(--control-hover-surface);
+  }
+
+  .label-menu {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    width: max-content;
+    min-width: 10rem;
+    max-width: min(18rem, calc(100vw - 3rem));
+  }
+
+  /* The menu can extend past the list's bottom padding. Keep its actions scrollable above Undo. */
+  .label-menu::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--bookmark-snackbar-space, 0);
+    pointer-events: none;
+  }
+
+  @media (width < 600px) {
+    .bookmark-card {
+      padding-inline: 0.8rem;
+    }
+
+    .bookmark-card-labels {
+      position: static;
+    }
+
+    .label-menu {
+      top: calc(100% - 0.25rem);
+      right: 0.5rem;
+      left: 0.5rem;
+      width: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bookmark-card-labels > summary::before {
+      transition: none;
+    }
+  }
+</style>

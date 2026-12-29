@@ -1,0 +1,695 @@
+---
+import ActionSnackbar from "@components/ui/ActionSnackbar.astro";
+import BookmarkCard from "./BookmarkCard.astro";
+import BookmarkGroup from "./BookmarkGroup.astro";
+import BookmarkLabelEditor from "./BookmarkLabelEditor.astro";
+import BookmarksEmptyState from "./BookmarksEmptyState.astro";
+---
+
+<section class="bookmarks-page" data-bookmark-library aria-label="Saved bookmarks">
+  <div class="file-actions" role="group" aria-label="Bookmark actions" data-file-actions hidden>
+    <button
+      type="button"
+      class="secondary-button"
+      data-open-create-label
+      aria-expanded="false"
+      aria-controls="label-form"
+    >
+      Create label
+    </button>
+    <button type="button" class="secondary-button" data-import-bookmarks>Import</button>
+    <button type="button" class="secondary-button" data-export-bookmarks>Export</button>
+  </div>
+  <input type="file" accept="application/json,.json" data-bookmark-file hidden />
+
+  <BookmarkLabelEditor />
+
+  <p class="bookmark-error" role="alert" data-bookmark-error hidden></p>
+
+  <BookmarksEmptyState />
+
+  <section class="labels-section" aria-labelledby="bookmark-labels-title">
+    <h2 id="bookmark-labels-title">Labels</h2>
+    <div class="bookmark-groups" data-bookmark-groups></div>
+  </section>
+
+  <template data-bookmark-group-template>
+    <BookmarkGroup />
+  </template>
+
+  <template data-bookmark-card-template>
+    <BookmarkCard />
+  </template>
+
+  <ActionSnackbar dismissible />
+</section>
+
+<script>
+  import {
+    bookmarksStorageKey,
+    createBookmarkLabel,
+    deleteBookmarkLabel,
+    getBookmarkLabelOptions,
+    getBookmarkPassage,
+    indexBookmarkPassages,
+    mergeBookmarks,
+    readBookmarkFile,
+    readBookmarks,
+    removeBookmarkFromLabel,
+    removeUnusedPassageSlugs,
+    renameBookmarkLabel,
+    setBookmarkLabel,
+    unlabelledBookmarkGroup,
+    writeBookmarks,
+    type BookmarkImportResult,
+    type BookmarkLabelOption,
+    type BookmarkPassage,
+  } from "@lib/features/bookmarks";
+  import { getSuttaHref } from "@lib/features/suttaLinks";
+  import type {
+    BookmarkCatalog,
+    BookmarkData,
+    BookmarkLabelSubmission,
+  } from "@lib/shared-types/bookmarks";
+
+  interface UpdateBookmarkOptions {
+    deferRender?: boolean;
+    onSaved?: () => void;
+    onError?: (message: string) => void;
+  }
+
+  type UpdateBookmarks = (
+    change: (data: BookmarkData) => string | void,
+    options?: UpdateBookmarkOptions,
+  ) => Promise<boolean>;
+
+  interface RemovalHistory {
+    kind: "removals";
+    snapshot: BookmarkData;
+    bookmarks: number;
+    labels: number;
+  }
+
+  type BookmarkUndo = RemovalHistory | { kind: "import"; snapshot: BookmarkData };
+
+  const markupPattern = /<\/?[a-z][^>]*>|&(?:#\d+|#x[\da-f]+|[a-z]+);/i;
+
+  function displayLabel(label: string) {
+    return label === unlabelledBookmarkGroup ? "Unlabelled" : label;
+  }
+
+  function formatImportSummary(result: BookmarkImportResult) {
+    const messages: string[] = [];
+
+    function addCount(count: number, noun: string, action: string) {
+      if (count) messages.push(`${count} ${noun}${count === 1 ? "" : "s"} ${action}`);
+    }
+
+    addCount(result.addedBookmarks, "bookmark", "added");
+    addCount(result.addedLabels, "label", "added");
+    addCount(result.updatedBookmarks, "bookmark", "updated");
+    return messages.join(", ") + ".";
+  }
+
+  function plainPassage(text: string) {
+    if (!markupPattern.test(text)) return text;
+    return new DOMParser().parseFromString(text, "text/html").body.textContent ?? text;
+  }
+
+  function formatPassageReference(bookmark: string, slug: string) {
+    return bookmark
+      .split("_")
+      .map((id) => {
+        const [sutta, segment] = id.split(":");
+        // Grouped pages can contain the same segment number in several suttas.
+        return sutta.toLowerCase() === slug ? segment : id;
+      })
+      .join(" – ");
+  }
+
+  function cloneTemplate<T extends Element>(template: HTMLTemplateElement): T {
+    return template.content.firstElementChild!.cloneNode(true) as T;
+  }
+
+  function createBookmarkCatalog() {
+    let catalogPromise: Promise<void> | undefined;
+    let catalog: BookmarkCatalog = {};
+    let passageIndex = new Map<string, string>();
+
+    function loadCatalog() {
+      if (catalogPromise) return catalogPromise;
+
+      catalogPromise = fetch("data/bookmarks-data.json")
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Could not load passage data.");
+
+          const data: BookmarkCatalog = await response.json();
+          passageIndex = indexBookmarkPassages(data);
+          catalog = data;
+        })
+        .catch((error: unknown) => {
+          catalogPromise = undefined;
+          throw error;
+        });
+
+      return catalogPromise;
+    }
+
+    function getPassage(bookmark: string) {
+      return getBookmarkPassage(bookmark, catalog, passageIndex);
+    }
+
+    return { load: loadCatalog, getPassage };
+  }
+
+  function renderPassage(
+    card: HTMLElement,
+    bookmark: string,
+    passage: BookmarkPassage | undefined,
+  ) {
+    const text = card.querySelector<HTMLElement>("[data-passage-text]")!;
+    const link = card.querySelector<HTMLAnchorElement>("[data-passage-link]")!;
+    const title = link.querySelector<HTMLElement>("[data-passage-title]")!;
+    const reference = link.querySelector<HTMLElement>("[data-passage-reference]")!;
+    const open = card.querySelector<HTMLAnchorElement>("[data-open-passage]")!;
+    const expand = card.querySelector<HTMLButtonElement>("[data-expand-passage]")!;
+
+    text.textContent = passage?.text
+      ? plainPassage(passage.text)
+      : "Passage unavailable: " + bookmark;
+    if (passage) {
+      link.href = getSuttaHref(passage.slug, bookmark);
+      title.textContent = passage.id + " · " + passage.title;
+      reference.textContent = "· " + formatPassageReference(bookmark, passage.slug);
+      open.href = link.href;
+    } else {
+      link.hidden = true;
+      open.hidden = true;
+    }
+
+    if (text.textContent && text.textContent.length > 320) {
+      text.classList.add("passage-clamped");
+      expand.hidden = false;
+      expand.setAttribute("aria-expanded", "false");
+      expand.addEventListener("click", () => {
+        const collapsed = text.classList.toggle("passage-clamped");
+        expand.textContent = collapsed ? "Show more" : "Show less";
+        expand.setAttribute("aria-expanded", String(!collapsed));
+      });
+    }
+  }
+
+  function setupGroupToggle(bookmarkGroup: HTMLDetailsElement, label: string) {
+    bookmarkGroup.addEventListener("toggle", () => {
+      if (!bookmarkGroup.isConnected) return;
+
+      try {
+        const current = readBookmarks();
+        if (current.detailsState?.[label] === bookmarkGroup.open) return;
+        current.detailsState = { ...current.detailsState, [label]: bookmarkGroup.open };
+        writeBookmarks(current, false);
+      } catch {
+        return;
+      }
+    });
+  }
+
+  function closeCardLabelPicker(editor: HTMLDetailsElement) {
+    editor.open = false;
+    editor.querySelector("form")!.reset();
+  }
+
+  function mountCardLabelPicker(
+    editor: HTMLDetailsElement,
+    bookmark: string,
+    labels: BookmarkLabelOption[],
+    updateBookmarks: UpdateBookmarks,
+  ) {
+    if (!labels.length) {
+      editor.hidden = true;
+      return;
+    }
+
+    const picker = editor.querySelector<HTMLElement>("[data-label-picker]")!;
+    const form = picker.querySelector<HTMLFormElement>("form")!;
+    const options = picker.querySelector<HTMLElement>("[data-label-options]")!;
+    const optionTemplate = picker.querySelector<HTMLTemplateElement>(
+      "[data-label-option-template]",
+    )!;
+
+    for (const { name, isSelected } of labels) {
+      const option = cloneTemplate<HTMLLabelElement>(optionTemplate);
+      const checkbox = option.querySelector<HTMLInputElement>("input")!;
+      checkbox.value = name;
+      checkbox.defaultChecked = isSelected;
+      option.querySelector("span")!.textContent = name;
+      options.append(option);
+    }
+
+    function submitLabels(event: SubmitEvent) {
+      event.preventDefault();
+      const changes = Array.from(options.querySelectorAll("input"))
+        .filter((checkbox) => checkbox.checked !== checkbox.defaultChecked)
+        .map(({ value, checked }) => ({ name: value, checked }));
+      closeCardLabelPicker(editor);
+      if (!changes.length || !editor.isConnected) return;
+
+      void updateBookmarks(
+        (data) => {
+          for (const { name, checked } of changes) {
+            setBookmarkLabel(data, name, bookmark, checked);
+          }
+        },
+        { deferRender: true },
+      );
+    }
+
+    function cancelLabels() {
+      closeCardLabelPicker(editor);
+      editor.querySelector("summary")?.focus();
+    }
+
+    editor.addEventListener("toggle", () => {
+      if (!editor.open) form.reset();
+    });
+    editor.addEventListener("focusout", (event) => {
+      if (event.relatedTarget instanceof Node && !editor.contains(event.relatedTarget)) {
+        closeCardLabelPicker(editor);
+      }
+    });
+    editor.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+
+      event.preventDefault();
+      cancelLabels();
+    });
+    form.addEventListener("submit", submitLabels);
+    picker.querySelector("[data-cancel-labels]")!.addEventListener("click", cancelLabels);
+  }
+
+  function mountBookmarkSnackbar(
+    root: HTMLElement,
+    updateBookmarks: UpdateBookmarks,
+    onRestored: () => void,
+  ) {
+    const snackbar = root.querySelector<HTMLElement>("[data-snackbar]")!;
+    const snackbarMessage = snackbar.querySelector<HTMLElement>("[data-snackbar-message]")!;
+    const undoButton = snackbar.querySelector<HTMLButtonElement>("[data-snackbar-action]")!;
+    const dismissButton = snackbar.querySelector<HTMLButtonElement>("[data-snackbar-dismiss]")!;
+    let undo: BookmarkUndo | undefined;
+
+    function clear() {
+      undo = undefined;
+      snackbar.hidden = true;
+    }
+
+    function show(message: string, history?: BookmarkUndo) {
+      undo = history;
+      undoButton.hidden = !undo;
+      snackbarMessage.textContent = message;
+      snackbar.hidden = false;
+    }
+
+    function removeWithUndo(kind: "bookmark" | "label", change: (data: BookmarkData) => void) {
+      let history: RemovalHistory;
+
+      function applyRemoval(data: BookmarkData) {
+        history =
+          undo?.kind === "removals"
+            ? undo
+            : { kind: "removals", snapshot: structuredClone(data), bookmarks: 0, labels: 0 };
+        change(data);
+      }
+
+      function recordRemoval() {
+        if (kind === "bookmark") history.bookmarks++;
+        else history.labels++;
+
+        const { bookmarks, labels } = history;
+        const parts = [];
+        if (bookmarks) parts.push(`${bookmarks} ${bookmarks === 1 ? "bookmark" : "bookmarks"}`);
+        if (labels) parts.push(`${labels} ${labels === 1 ? "label" : "labels"}`);
+        show(parts.join(" and ") + " removed.", history);
+      }
+
+      void updateBookmarks(applyRemoval, { onSaved: recordRemoval });
+    }
+
+    function restore() {
+      if (!undo) return;
+
+      const { snapshot } = undo;
+      try {
+        const current = readBookmarks();
+        writeBookmarks({
+          ...snapshot,
+          detailsState: { ...snapshot.detailsState, ...current.detailsState },
+        });
+      } catch {
+        show("Could not undo the change.", undo);
+        return;
+      }
+
+      clear();
+      onRestored();
+    }
+
+    undoButton.addEventListener("click", restore);
+    dismissButton.addEventListener("click", clear);
+
+    return { clear, show, removeWithUndo };
+  }
+
+  function mountBookmarkFiles(
+    root: HTMLElement,
+    onImported: (result: BookmarkImportResult, previous: BookmarkData) => void,
+    onError: (message: string) => void,
+  ) {
+    const file = root.querySelector<HTMLInputElement>("[data-bookmark-file]")!;
+
+    function exportBookmarks() {
+      try {
+        const blob = new Blob([JSON.stringify(readBookmarks(), null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "bookmarksData-" + new Date().toISOString().slice(0, 10) + ".json";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        onError("Could not export bookmarks.");
+      }
+    }
+
+    async function importBookmarks() {
+      const selected = file.files?.[0];
+      file.value = "";
+      if (!selected) return;
+
+      const incoming = await readBookmarkFile(selected);
+      if (!incoming) {
+        onError("Couldn’t import this file. Choose a file exported from Bookmarks.");
+        return;
+      }
+
+      let previous: BookmarkData;
+      try {
+        previous = readBookmarks();
+      } catch {
+        onError("Failed to load bookmarks.");
+        return;
+      }
+
+      const result = mergeBookmarks(previous, incoming);
+      if (result.hasChanges) {
+        try {
+          writeBookmarks(result.data);
+        } catch {
+          onError("Failed to save bookmarks.");
+          return;
+        }
+      }
+
+      onImported(result, previous);
+    }
+
+    root.querySelector("[data-export-bookmarks]")!.addEventListener("click", exportBookmarks);
+    for (const button of root.querySelectorAll("[data-import-bookmarks]")) {
+      button.addEventListener("click", () => file.click());
+    }
+    file.addEventListener("change", importBookmarks);
+  }
+
+  function mountBookmarkList(
+    root: HTMLElement,
+    updateBookmarks: UpdateBookmarks,
+    removeWithUndo: (kind: "bookmark" | "label", change: (data: BookmarkData) => void) => void,
+  ) {
+    const bookmarkGroups = root.querySelector<HTMLElement>("[data-bookmark-groups]")!;
+    const empty = root.querySelector<HTMLElement>("[data-bookmark-empty]")!;
+    const fileActions = root.querySelector<HTMLElement>("[data-file-actions]")!;
+    const errorMessage = root.querySelector<HTMLElement>("[data-bookmark-error]")!;
+    const groupTemplate = root.querySelector<HTMLTemplateElement>(
+      "[data-bookmark-group-template]",
+    )!;
+    const cardTemplate = root.querySelector<HTMLTemplateElement>("[data-bookmark-card-template]")!;
+
+    const catalog = createBookmarkCatalog();
+    let openEditorKeys = new Set<string>();
+    let renderVersion = 0;
+
+    function showError(message: string) {
+      errorMessage.textContent = message;
+      errorMessage.hidden = false;
+    }
+
+    function clearError() {
+      errorMessage.hidden = true;
+    }
+
+    function renderCard(data: BookmarkData, label: string, bookmark: string) {
+      const card = cloneTemplate<HTMLElement>(cardTemplate);
+      const remove = card.querySelector<HTMLButtonElement>("[data-delete-bookmark]")!;
+      const editor = card.querySelector<HTMLDetailsElement>("[data-bookmark-labels]")!;
+
+      renderPassage(card, bookmark, catalog.getPassage(bookmark));
+
+      remove.setAttribute("aria-label", "Remove bookmark from " + displayLabel(label));
+      remove.addEventListener("click", () => {
+        removeWithUndo("bookmark", (next) => {
+          if (Object.hasOwn(next.bookmarks, label)) {
+            removeBookmarkFromLabel(next, label, bookmark);
+          }
+        });
+      });
+
+      const editorKey = JSON.stringify([label, bookmark]);
+      editor.dataset.editorKey = editorKey;
+      editor.open = openEditorKeys.has(editorKey);
+      const labels = getBookmarkLabelOptions(data, bookmark);
+      mountCardLabelPicker(editor, bookmark, labels, updateBookmarks);
+
+      return card;
+    }
+
+    function renderGroup(data: BookmarkData, label: string, passages: string[]) {
+      const groupRow = cloneTemplate<HTMLElement>(groupTemplate);
+      const bookmarkGroup = groupRow.querySelector<HTMLDetailsElement>("[data-bookmark-group]")!;
+      const actions = groupRow.querySelector<HTMLElement>("[data-label-actions]")!;
+      const remove = groupRow.querySelector<HTMLButtonElement>("[data-remove-label]")!;
+      const rename = groupRow.querySelector<HTMLButtonElement>("[data-rename-label]")!;
+      const cards = bookmarkGroup.querySelector<HTMLElement>("[data-bookmark-group-cards]")!;
+      const groupEmpty = bookmarkGroup.querySelector<HTMLElement>("[data-bookmark-group-empty]")!;
+      bookmarkGroup.querySelector("[data-bookmark-group-name]")!.textContent = displayLabel(label);
+      bookmarkGroup.querySelector("[data-bookmark-group-count]")!.textContent = String(
+        passages.length,
+      );
+      groupEmpty.hidden = passages.length > 0;
+      bookmarkGroup.open = Object.hasOwn(data.detailsState ?? {}, label)
+        ? Boolean(data.detailsState?.[label])
+        : label === unlabelledBookmarkGroup;
+
+      setupGroupToggle(bookmarkGroup, label);
+
+      if (label === unlabelledBookmarkGroup) {
+        actions.hidden = true;
+      } else {
+        groupRow.classList.add("has-label-action");
+        rename.dataset.labelName = label;
+        remove.addEventListener("click", () => {
+          removeWithUndo("label", (next) => {
+            if (Object.hasOwn(next.bookmarks, label)) deleteBookmarkLabel(next, label);
+          });
+        });
+      }
+
+      for (const passage of passages) cards.append(renderCard(data, label, passage));
+      return groupRow;
+    }
+
+    async function render() {
+      const version = ++renderVersion;
+      let data: BookmarkData;
+      try {
+        data = readBookmarks();
+      } catch {
+        fileActions.hidden = false;
+        bookmarkGroups.replaceChildren();
+        empty.hidden = true;
+        showError("Failed to load bookmarks.");
+        return;
+      }
+
+      const hasPassages = Object.values(data.bookmarks).some((entries) => entries.length > 0);
+      if (hasPassages) {
+        try {
+          await catalog.load();
+        } catch {
+          if (version === renderVersion) {
+            showError("Could not load passage text. Please reload to try again.");
+          }
+        }
+      }
+
+      if (version !== renderVersion) return;
+
+      openEditorKeys = new Set(
+        Array.from(
+          bookmarkGroups.querySelectorAll<HTMLDetailsElement>("[data-bookmark-labels][open]"),
+          (editor) => editor.dataset.editorKey!,
+        ),
+      );
+      bookmarkGroups.replaceChildren();
+      const entries = Object.entries(data.bookmarks);
+      const unlabelled = entries.find(([label]) => label === unlabelledBookmarkGroup);
+      const labelled = entries.filter(([label]) => label !== unlabelledBookmarkGroup);
+      for (const [label, passages] of unlabelled ? [unlabelled, ...labelled] : labelled) {
+        bookmarkGroups.append(renderGroup(data, label, passages));
+      }
+      empty.hidden = hasPassages;
+      fileActions.hidden = !hasPassages;
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Node)) return;
+      for (const editor of bookmarkGroups.querySelectorAll<HTMLDetailsElement>(
+        "[data-bookmark-labels][open]",
+      )) {
+        if (!editor.contains(event.target)) closeCardLabelPicker(editor);
+      }
+    });
+
+    return { render, clearError };
+  }
+
+  function mountBookmarks(root: HTMLElement) {
+    const snackbar = mountBookmarkSnackbar(root, updateBookmarks, refresh);
+    const list = mountBookmarkList(root, updateBookmarks, snackbar.removeWithUndo);
+
+    function refresh() {
+      list.clearError();
+      void list.render();
+    }
+
+    function handleImport(result: BookmarkImportResult, previous: BookmarkData) {
+      if (!result.hasChanges) {
+        list.clearError();
+        snackbar.show("No new bookmarks or labels found.");
+        return;
+      }
+
+      snackbar.show(formatImportSummary(result), { kind: "import", snapshot: previous });
+      refresh();
+    }
+
+    async function updateBookmarks(
+      change: (data: BookmarkData) => string | void,
+      options: UpdateBookmarkOptions = {},
+    ): Promise<boolean> {
+      const { deferRender, onSaved = snackbar.clear, onError = snackbar.show } = options;
+
+      let data: BookmarkData;
+      try {
+        data = readBookmarks();
+      } catch {
+        onError("Failed to load bookmarks.");
+        return false;
+      }
+
+      const validationError = change(data);
+      if (validationError) {
+        onError(validationError);
+        return false;
+      }
+
+      removeUnusedPassageSlugs(data);
+      try {
+        writeBookmarks(data);
+      } catch {
+        onError("Failed to save bookmarks.");
+        return false;
+      }
+
+      list.clearError();
+      onSaved();
+
+      if (deferRender) window.setTimeout(() => void list.render(), 0);
+      else await list.render();
+      return true;
+    }
+
+    async function saveLabel(event: Event) {
+      const { label, name, onError, onSaved } = (event as CustomEvent<BookmarkLabelSubmission>)
+        .detail;
+      const saved = await updateBookmarks(
+        (data) =>
+          label === undefined
+            ? createBookmarkLabel(data, name)
+            : renameBookmarkLabel(data, label, name),
+        { onError },
+      );
+      if (saved) onSaved();
+    }
+
+    root.addEventListener("bookmark-label-submit", saveLabel);
+    mountBookmarkFiles(root, handleImport, snackbar.show);
+    window.addEventListener("storage", (event) => {
+      if (event.key !== bookmarksStorageKey && event.key !== null) return;
+
+      snackbar.clear();
+      refresh();
+    });
+
+    void list.render();
+  }
+
+  const library = document.querySelector<HTMLElement>("[data-bookmark-library]");
+  if (library) mountBookmarks(library);
+</script>
+
+<style>
+  .bookmarks-page {
+    width: 100%;
+  }
+
+  .bookmarks-page:has(> [data-snackbar]:not([hidden])) {
+    --bookmark-snackbar-space: calc(6.5rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--bookmark-snackbar-space);
+  }
+
+  .file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .bookmarks-page :global(input:focus-visible),
+  .bookmarks-page :global(summary:focus-visible),
+  .bookmarks-page :global(a:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .bookmark-error {
+    color: var(--page-text);
+    margin: 0 0 1rem;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+  }
+
+  .labels-section {
+    margin-top: 1.5rem;
+  }
+
+  .labels-section h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+  }
+
+  .bookmarks-page :global([hidden]) {
+    display: none;
+  }
+</style>

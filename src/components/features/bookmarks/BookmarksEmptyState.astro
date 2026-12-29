@@ -1,0 +1,46 @@
+<section class="bookmark-empty" data-bookmark-empty aria-labelledby="bookmark-empty-title" hidden>
+  <h2 id="bookmark-empty-title">No bookmarks yet</h2>
+  <p>Select any passage in a sutta and press <strong>Bookmark</strong> to save it here.</p>
+  <p>
+    Use labels to sort your bookmarks.
+    <button
+      type="button"
+      class="secondary-button"
+      data-open-create-label
+      aria-expanded="false"
+      aria-controls="label-form"
+    >
+      Create label
+    </button>
+  </p>
+  <p>
+    Bookmarks are stored only in this browser. You can export and import them to move them between
+    devices.
+    <button type="button" class="secondary-button" data-import-bookmarks>Import</button>
+  </p>
+</section>
+
+<style>
+  .bookmark-empty {
+    margin: 1rem 0;
+    padding: 1.5rem 1rem;
+    color: var(--page-muted-text);
+    text-align: center;
+    border: 1px dashed var(--page-border);
+    border-radius: 0.5rem;
+  }
+
+  .bookmark-empty h2 {
+    margin: 0 0 0.75rem;
+    color: var(--page-text);
+    font-size: 1.2rem;
+  }
+
+  .bookmark-empty p {
+    margin: 0.75rem 0 0;
+  }
+
+  .bookmark-empty button {
+    margin: 0.25rem 0 0.25rem 0.25rem;
+  }
+</style>

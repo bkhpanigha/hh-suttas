@@ -1,3 +1,8 @@
+---
+import ActionSnackbar from "@components/ui/ActionSnackbar.astro";
+import BookmarkLabelPicker from "@components/features/bookmarks/BookmarkLabelPicker.astro";
+---
+
 <div
   class="selection-menu"
   data-selection-menu
@@ -11,8 +16,158 @@
   <span class="selection-status" role="status" data-selection-status></span>
 </div>
 
+<ActionSnackbar actionLabel="Choose labels" dismissible />
+
+<div
+  class="bookmark-label-popover"
+  data-bookmark-label-popover
+  popover="auto"
+  role="dialog"
+  aria-label="Choose labels"
+>
+  <BookmarkLabelPicker emptyMessage="No labels yet. Create one on the Bookmarks page." showError />
+</div>
+
 <script>
+  import {
+    getBookmarkLabelOptions,
+    readBookmarks,
+    saveSelectedBookmark,
+    setBookmarkLabel,
+    writeBookmarks,
+  } from "@lib/features/bookmarks";
+
   const htmlExtensionPattern = /\.html$/;
+
+  function mountBookmarkFeedback() {
+    const snackbar = document.querySelector<HTMLElement>("[data-snackbar]")!;
+    const message = snackbar.querySelector<HTMLElement>("[data-snackbar-message]")!;
+    const choose = snackbar.querySelector<HTMLButtonElement>("[data-snackbar-action]")!;
+    const dismiss = snackbar.querySelector<HTMLButtonElement>("[data-snackbar-dismiss]")!;
+    const popover = document.querySelector<HTMLElement>("[data-bookmark-label-popover]")!;
+    const picker = popover.querySelector<HTMLElement>("[data-label-picker]")!;
+    const form = picker.querySelector<HTMLFormElement>("form")!;
+    const options = picker.querySelector<HTMLElement>("[data-label-options]")!;
+    const optionTemplate = picker.querySelector<HTMLTemplateElement>(
+      "[data-label-option-template]",
+    )!;
+    const empty = picker.querySelector<HTMLElement>("[data-label-empty]")!;
+    const error = picker.querySelector<HTMLElement>("[data-label-error]")!;
+    const confirm = picker.querySelector<HTMLButtonElement>("[data-confirm-labels]")!;
+    let activeBookmark = "";
+
+    choose.setAttribute("aria-haspopup", "dialog");
+    choose.setAttribute("aria-expanded", "false");
+
+    function positionPopover() {
+      if (!popover.matches(":popover-open")) return;
+
+      const anchor = snackbar.getBoundingClientRect();
+      const button = choose.getBoundingClientRect();
+      const gap = 8;
+      popover.style.maxHeight = `${Math.max(0, anchor.top - gap * 2)}px`;
+      const bounds = popover.getBoundingClientRect();
+      const left = Math.max(gap, Math.min(button.left, innerWidth - bounds.width - gap));
+      const above = anchor.top - bounds.height - gap;
+      popover.style.left = `${left}px`;
+      popover.style.top = `${Math.max(gap, above)}px`;
+    }
+
+    function closePicker() {
+      if (popover.matches(":popover-open")) popover.hidePopover();
+    }
+
+    function dismissFeedback() {
+      closePicker();
+      snackbar.hidden = true;
+      activeBookmark = "";
+    }
+
+    popover.addEventListener("toggle", () => {
+      choose.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
+    });
+    popover.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+
+      event.preventDefault();
+      popover.hidePopover();
+      choose.focus();
+    });
+    window.addEventListener("resize", positionPopover);
+
+    function showFeedback(bookmark: string, result: ReturnType<typeof saveSelectedBookmark>) {
+      activeBookmark = bookmark;
+      message.textContent =
+        result === "added"
+          ? "Bookmark added."
+          : result === "duplicate"
+            ? "Already bookmarked."
+            : "Failed to save bookmarks.";
+      choose.hidden = result === "error";
+      snackbar.hidden = false;
+    }
+
+    choose.addEventListener("click", () => {
+      if (!activeBookmark) return;
+
+      try {
+        const data = readBookmarks();
+        const labels = getBookmarkLabelOptions(data, activeBookmark);
+        options.replaceChildren();
+        for (const { name, isSelected } of labels) {
+          const option = optionTemplate.content.firstElementChild!.cloneNode(
+            true,
+          ) as HTMLLabelElement;
+          const checkbox = option.querySelector<HTMLInputElement>("input")!;
+          checkbox.value = name;
+          checkbox.defaultChecked = isSelected;
+          option.querySelector("span")!.textContent = name;
+          options.append(option);
+        }
+        empty.hidden = labels.length > 0;
+        error.hidden = true;
+        popover.showPopover();
+        positionPopover();
+        (options.querySelector("input") ?? confirm)?.focus();
+      } catch {
+        message.textContent = "Failed to load bookmarks.";
+      }
+    });
+
+    function submitLabels(event: SubmitEvent) {
+      event.preventDefault();
+      const changes = Array.from(options.querySelectorAll("input")).filter(
+        (checkbox) => checkbox.checked !== checkbox.defaultChecked,
+      );
+      if (!changes.length) {
+        dismissFeedback();
+        return;
+      }
+
+      try {
+        const data = readBookmarks();
+        for (const { value, checked } of changes) {
+          setBookmarkLabel(data, value, activeBookmark, checked);
+        }
+        writeBookmarks(data);
+      } catch {
+        error.textContent = "Failed to save bookmarks.";
+        error.hidden = false;
+        return;
+      }
+
+      dismissFeedback();
+    }
+
+    picker.querySelector("[data-cancel-labels]")!.addEventListener("click", () => {
+      closePicker();
+      choose.focus();
+    });
+    form.addEventListener("submit", submitLabels);
+    dismiss.addEventListener("click", dismissFeedback);
+
+    return showFeedback;
+  }
 
   function clipRange(range: Range, element: Element): Range | null {
     if (!range.intersectsNode(element)) return null;
@@ -56,7 +211,7 @@
     const url = new URL(location.href);
     url.pathname = url.pathname.replace(htmlExtensionPattern, "");
     url.hash = ids.length === 1 ? ids[0] : `${ids[0]}_${ids.at(-1)}`;
-    return { range, url: url.href };
+    return { range, url: url.href, bookmark: url.hash.slice(1) };
   }
 
   function positionMenu(menu: HTMLElement, range: Range) {
@@ -82,11 +237,16 @@
     menu.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - bounds.width - gap))}px`;
   }
 
-  function mountSelectionMenu(menu: HTMLElement, body: HTMLElement) {
+  function mountSelectionMenu(
+    menu: HTMLElement,
+    body: HTMLElement,
+    showFeedback: ReturnType<typeof mountBookmarkFeedback>,
+  ) {
     let pointerDown = false;
     let touchSelection = false;
     let timer = 0;
     let selectedUrl = "";
+    let selectedBookmark = "";
 
     const copyButton = menu.querySelector<HTMLButtonElement>("[data-copy-selection-link]")!;
     const status = menu.querySelector<HTMLElement>("[data-selection-status]")!;
@@ -104,6 +264,7 @@
       if (!passage) return;
 
       selectedUrl = passage.url;
+      selectedBookmark = passage.bookmark;
       copyButton.textContent = "Copy link";
       status.textContent = "";
       positionMenu(menu, passage.range);
@@ -168,17 +329,39 @@
       copyButton.textContent = "Copied";
       status.textContent = "Link copied";
     });
-    menu
-      .querySelector("[data-bookmark-selection]")!
-      .addEventListener("click", () => window.alert("TODO"));
+    menu.querySelector("[data-bookmark-selection]")!.addEventListener("click", () => {
+      const slug = body.dataset.suttaSlug;
+      if (!slug || !selectedBookmark) return;
+
+      const result = saveSelectedBookmark(selectedBookmark, slug);
+      showFeedback(selectedBookmark, result);
+      window.getSelection()?.removeAllRanges();
+      hide();
+    });
   }
 
   const menu = document.querySelector<HTMLElement>("[data-selection-menu]");
   const body = document.getElementById("sutta")?.querySelector<HTMLElement>("[data-sutta-body]");
-  if (menu && body) mountSelectionMenu(menu, body);
+  if (menu && body) mountSelectionMenu(menu, body, mountBookmarkFeedback());
 </script>
 
 <style>
+  .bookmark-label-popover {
+    box-sizing: border-box;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    width: max-content;
+    min-width: min(10rem, calc(100vw - 3rem));
+    max-width: min(18rem, calc(100vw - 3rem));
+    overflow: auto;
+  }
+
   .selection-menu {
     position: fixed;
     z-index: var(--z-selection-menu);
@@ -205,7 +388,7 @@
     background: currentColor;
     opacity: 0.45;
   }
-  button {
+  .selection-menu button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -218,10 +401,10 @@
     font: inherit;
     cursor: pointer;
   }
-  button:hover {
+  .selection-menu button:hover {
     background: var(--sidebar-text-hover);
   }
-  button:focus-visible {
+  .selection-menu button:focus-visible {
     outline: 2px solid var(--page-link);
     outline-offset: -2px;
   }

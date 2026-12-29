@@ -1,0 +1,94 @@
+<div class="bookmark-group-row">
+  <details class="bookmark-group" data-bookmark-group>
+    <summary>
+      <span data-bookmark-group-name></span>
+      <span class="bookmark-group-count" data-bookmark-group-count></span>
+    </summary>
+    <div class="bookmark-group-content">
+      <p class="bookmark-group-empty" data-bookmark-group-empty hidden>
+        This label has no bookmarks.
+      </p>
+      <div class="bookmark-group-cards" data-bookmark-group-cards></div>
+    </div>
+  </details>
+  <div class="label-actions" data-label-actions>
+    <button type="button" class="tertiary-button" data-rename-label>Rename</button>
+    <button type="button" class="tertiary-button" data-remove-label>Remove</button>
+  </div>
+</div>
+
+<style>
+  .bookmark-group {
+    border-bottom: 1px solid var(--page-border);
+  }
+
+  .bookmark-group-row {
+    position: relative;
+  }
+
+  .has-label-action .bookmark-group > summary {
+    padding-right: 10rem;
+  }
+
+  .label-actions {
+    position: absolute;
+    top: 0;
+    right: 0.25rem;
+    display: flex;
+    align-items: center;
+    height: 3.1rem;
+    gap: 0.25rem;
+  }
+
+  .bookmark-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.1rem;
+    box-sizing: border-box;
+    padding: 0.6rem 0.25rem;
+    list-style: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .bookmark-group > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bookmark-group > summary::before {
+    content: "▸";
+    color: var(--page-muted-text);
+    font-size: 1em;
+    line-height: 1;
+    transition: transform 150ms ease;
+  }
+
+  .bookmark-group[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  .bookmark-group-count {
+    color: var(--page-muted-text);
+    font-size: 0.85rem;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bookmark-group-content {
+    padding: 0.25rem 0.25rem 1rem;
+  }
+
+  .bookmark-group-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .bookmark-group-empty {
+    margin: 0.4rem 0;
+    color: var(--page-muted-text);
+  }
+</style>
