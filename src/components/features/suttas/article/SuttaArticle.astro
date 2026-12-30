@@ -1,5 +1,6 @@
 ---
 import type { SuttaContent } from "@lib/shared-types/suttas";
+import { getCommentEntries } from "@lib/features/suttas";
 import { renderMarkdown } from "@lib/markdown";
 import SuttaBody from "./SuttaBody.astro";
 import SuttaComments from "./SuttaComments.astro";
@@ -13,13 +14,11 @@ interface Props {
 const { content } = Astro.props;
 
 const comments = await Promise.all(
-  Object.entries(content.comments)
-    .filter(([, text]) => text.trim())
-    .map(async ([segment, text], index) => ({
-      segment,
-      number: index + 1,
-      html: await renderMarkdown(text),
-    })),
+  getCommentEntries(content.comments).map(async ([segment, text], index) => ({
+    segment,
+    number: index + 1,
+    html: await renderMarkdown(text),
+  })),
 );
 
 const commentNumbers = new Map(comments.map(({ segment, number }) => [segment, number]));

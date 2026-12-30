@@ -23,3 +23,31 @@ export interface SuttaContent {
   translation: SegmentMap;
   comments: SegmentMap;
 }
+
+export const suttaBooks = {
+  dn: "Dīgha Nikāya",
+  mn: "Majjhima Nikāya",
+  sn: "Saṃyutta Nikāya",
+  an: "Aṅguttara Nikāya",
+  kn: "Khuddaka Nikāya",
+} as const;
+
+export type SuttaBookCode = keyof typeof suttaBooks;
+
+export interface SuttaPassage {
+  id: string;
+  english: string;
+  pali: string;
+}
+
+export interface SuttaDataEntry {
+  id: string;
+  title: string;
+  paliTitle: string;
+  heading: string;
+  book: SuttaBookCode;
+  passages: SuttaPassage[];
+  comments: { segment: string; text: string }[];
+}
+
+export type SuttasData = Record<string, SuttaDataEntry>;

@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import catalogData from "../../../python/generated/available_suttas.json";
-import type { SegmentMap, SuttaCatalog, SuttaContent, SuttaMeta } from "@lib/shared-types/suttas";
+import {
+  suttaBooks,
+  type SegmentMap,
+  type SuttaBookCode,
+  type SuttaCatalog,
+  type SuttaContent,
+  type SuttaMeta,
+} from "@lib/shared-types/suttas";
 import { getSuttaHref } from "./suttaLinks";
 
 export const suttaCatalog = (catalogData as { available_suttas: SuttaCatalog }).available_suttas;
@@ -31,27 +38,31 @@ export function loadSutta(slug: string): SuttaContent | undefined {
   };
 }
 
-export function getCollectionName(slug: string): string {
-  if (slug.startsWith("snp")) return "Khuddaka Nikāya";
-  if (slug.startsWith("dn")) return "Dīgha Nikāya";
-  if (slug.startsWith("mn")) return "Majjhima Nikāya";
-  if (slug.startsWith("sn")) return "Saṃyutta Nikāya";
-  if (slug.startsWith("an")) return "Aṅguttara Nikāya";
-  return "Khuddaka Nikāya";
+export function getSuttaBookCode(slug: string): SuttaBookCode {
+  if (slug.startsWith("snp")) return "kn";
+  if (slug.startsWith("dn")) return "dn";
+  if (slug.startsWith("mn")) return "mn";
+  if (slug.startsWith("sn")) return "sn";
+  if (slug.startsWith("an")) return "an";
+  return "kn";
 }
 
-export function getGroupedSuttas() {
-  const groups = new Map<string, Array<[string, SuttaMeta]>>();
+export function getSuttaBookName(slug: string): string {
+  return suttaBooks[getSuttaBookCode(slug)];
+}
+
+export function getSuttasByBook() {
+  const suttasByBook = new Map<string, Array<[string, SuttaMeta]>>();
 
   for (const entry of Object.entries(suttaCatalog)) {
-    const name = getCollectionName(entry[0]);
-    const group = groups.get(name);
+    const bookName = getSuttaBookName(entry[0]);
+    const group = suttasByBook.get(bookName);
 
     if (group) group.push(entry);
-    else groups.set(name, [entry]);
+    else suttasByBook.set(bookName, [entry]);
   }
 
-  return [...groups.entries()];
+  return [...suttasByBook.entries()];
 }
 
 function formatDaysAgo(days: number) {
@@ -84,6 +95,10 @@ export function getRecentSuttas(limit = recentSuttaMaxItems) {
     .slice(0, limit);
 }
 
+export function getCommentEntries(comments: SegmentMap) {
+  return Object.entries(comments).filter(([, text]) => text.trim());
+}
+
 export async function getAllComments() {
   const records: Array<{
     slug: string;
@@ -95,7 +110,7 @@ export async function getAllComments() {
     if (!meta.comment_path) continue;
 
     const comments = readJson<SegmentMap>(meta.comment_path);
-    const nonEmptyComments = Object.entries(comments).filter(([, value]) => value.trim());
+    const nonEmptyComments = getCommentEntries(comments);
     if (nonEmptyComments.length) records.push({ slug, meta, comments: nonEmptyComments });
   }
 

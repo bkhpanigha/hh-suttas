@@ -1,5 +1,5 @@
 ---
-import { getCollectionName } from "@lib/features/suttas";
+import { getSuttaBookName } from "@lib/features/suttas";
 import CommentTable from "./CommentTable.astro";
 import type { CommentRecord } from "@lib/shared-types/comments";
 
@@ -9,23 +9,24 @@ interface Props {
 
 const { records } = Astro.props;
 
-const collections = new Map<string, CommentRecord[]>();
+const commentsByBook = new Map<string, CommentRecord[]>();
+
 for (const record of records) {
-  const name = getCollectionName(record.slug);
-  const group = collections.get(name);
+  const bookName = getSuttaBookName(record.slug);
+  const group = commentsByBook.get(bookName);
 
   if (group) group.push(record);
-  else collections.set(name, [record]);
+  else commentsByBook.set(bookName, [record]);
 }
 ---
 
 {
-  Array.from(collections, ([name, group]) => (
+  Array.from(commentsByBook, ([bookName, group]) => (
     <details class="comments-nikaya">
       <summary>
-        <span>{name}</span>
+        <span>{bookName}</span>
       </summary>
-      <CommentTable label={name} records={group} />
+      <CommentTable label={bookName} records={group} />
     </details>
   ))
 }

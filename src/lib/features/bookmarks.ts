@@ -1,4 +1,5 @@
-import type { BookmarkCatalog, BookmarkData } from "@lib/shared-types/bookmarks";
+import type { BookmarkData } from "@lib/shared-types/bookmarks";
+import type { SuttasData } from "@lib/shared-types/suttas";
 
 export const bookmarksStorageKey = "bookmarksData";
 export const unlabelledBookmarkGroup = "unlabeled";
@@ -266,11 +267,11 @@ export function removeUnusedPassageSlugs(data: BookmarkData) {
   );
 }
 
-export function indexBookmarkPassages(catalog: BookmarkCatalog) {
+export function indexBookmarkPassages(suttasData: SuttasData) {
   const index = new Map<string, string>();
 
-  for (const [slug, sutta] of Object.entries(catalog)) {
-    for (const id of Object.keys(sutta.passages)) index.set(id.toLowerCase(), slug);
+  for (const [slug, sutta] of Object.entries(suttasData)) {
+    for (const { id } of sutta.passages) index.set(id.toLowerCase(), slug);
   }
 
   return index;
@@ -278,30 +279,29 @@ export function indexBookmarkPassages(catalog: BookmarkCatalog) {
 
 export function getBookmarkPassage(
   bookmark: string,
-  catalog: BookmarkCatalog,
+  suttasData: SuttasData,
   index: Map<string, string>,
 ): BookmarkPassage | undefined {
   const [first, last] = bookmark.toLowerCase().split("_");
   const slug = index.get(first);
   if (!slug) return;
 
-  const sutta = catalog[slug];
-  const passages = Object.entries(sutta.passages);
-  const start = passages.findIndex(([id]) => id.toLowerCase() === first);
-  const end = last ? passages.findIndex(([id]) => id.toLowerCase() === last) : start;
+  const { id, title, passages } = suttasData[slug];
+  const start = passages.findIndex((passage) => passage.id.toLowerCase() === first);
+  const end = last ? passages.findIndex((passage) => passage.id.toLowerCase() === last) : start;
   if (start < 0 || end < start) return;
 
   const selected = passages.slice(start, end + 1);
   const translation = selected
-    .map(([, passage]) => passage.trim())
+    .map((passage) => passage.english)
     .filter(Boolean)
     .join(" ");
   const text =
     translation ||
     selected
-      .map(([id]) => sutta.rootFallbacks?.[id]?.trim())
+      .map((passage) => passage.pali)
       .filter(Boolean)
       .join(" ");
 
-  return { slug, id: sutta.id, title: sutta.title, text };
+  return { slug, id, title, text };
 }

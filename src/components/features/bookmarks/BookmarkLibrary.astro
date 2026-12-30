@@ -67,11 +67,9 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     type BookmarkPassage,
   } from "@lib/features/bookmarks";
   import { getSuttaHref } from "@lib/features/suttaLinks";
-  import type {
-    BookmarkCatalog,
-    BookmarkData,
-    BookmarkLabelSubmission,
-  } from "@lib/shared-types/bookmarks";
+  import { suttasDataUrl } from "@lib/links";
+  import type { BookmarkData, BookmarkLabelSubmission } from "@lib/shared-types/bookmarks";
+  import type { SuttasData } from "@lib/shared-types/suttas";
 
   interface UpdateBookmarkOptions {
     deferRender?: boolean;
@@ -93,8 +91,6 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
   type BookmarkUndo = RemovalHistory | { kind: "import"; snapshot: BookmarkData };
 
-  const markupPattern = /<\/?[a-z][^>]*>|&(?:#\d+|#x[\da-f]+|[a-z]+);/i;
-
   function displayLabel(label: string) {
     return label === unlabelledBookmarkGroup ? "Unlabelled" : label;
   }
@@ -112,11 +108,6 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     return messages.join(", ") + ".";
   }
 
-  function plainPassage(text: string) {
-    if (!markupPattern.test(text)) return text;
-    return new DOMParser().parseFromString(text, "text/html").body.textContent ?? text;
-  }
-
   function formatPassageReference(bookmark: string, slug: string) {
     return bookmark
       .split("_")
@@ -132,35 +123,35 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     return template.content.firstElementChild!.cloneNode(true) as T;
   }
 
-  function createBookmarkCatalog() {
-    let catalogPromise: Promise<void> | undefined;
-    let catalog: BookmarkCatalog = {};
+  function createBookmarkLookup() {
+    let suttasDataPromise: Promise<void> | undefined;
+    let suttasData: SuttasData = {};
     let passageIndex = new Map<string, string>();
 
-    function loadCatalog() {
-      if (catalogPromise) return catalogPromise;
+    function loadSuttasData() {
+      if (suttasDataPromise) return suttasDataPromise;
 
-      catalogPromise = fetch("data/bookmarks-data.json")
+      suttasDataPromise = fetch(suttasDataUrl)
         .then(async (response) => {
           if (!response.ok) throw new Error("Could not load passage data.");
 
-          const data: BookmarkCatalog = await response.json();
-          passageIndex = indexBookmarkPassages(data);
-          catalog = data;
+          const loadedData: SuttasData = await response.json();
+          passageIndex = indexBookmarkPassages(loadedData);
+          suttasData = loadedData;
         })
         .catch((error: unknown) => {
-          catalogPromise = undefined;
+          suttasDataPromise = undefined;
           throw error;
         });
 
-      return catalogPromise;
+      return suttasDataPromise;
     }
 
     function getPassage(bookmark: string) {
-      return getBookmarkPassage(bookmark, catalog, passageIndex);
+      return getBookmarkPassage(bookmark, suttasData, passageIndex);
     }
 
-    return { load: loadCatalog, getPassage };
+    return { loadSuttasData, getPassage };
   }
 
   function renderPassage(
@@ -175,9 +166,8 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     const open = card.querySelector<HTMLAnchorElement>("[data-open-passage]")!;
     const expand = card.querySelector<HTMLButtonElement>("[data-expand-passage]")!;
 
-    text.textContent = passage?.text
-      ? plainPassage(passage.text)
-      : "Passage unavailable: " + bookmark;
+    text.textContent = passage?.text || "Passage unavailable: " + bookmark;
+
     if (passage) {
       link.href = getSuttaHref(passage.slug, bookmark);
       title.textContent = passage.id + " · " + passage.title;
@@ -437,7 +427,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     )!;
     const cardTemplate = root.querySelector<HTMLTemplateElement>("[data-bookmark-card-template]")!;
 
-    const catalog = createBookmarkCatalog();
+    const bookmarkLookup = createBookmarkLookup();
     let openEditorKeys = new Set<string>();
     let renderVersion = 0;
 
@@ -455,7 +445,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       const remove = card.querySelector<HTMLButtonElement>("[data-delete-bookmark]")!;
       const editor = card.querySelector<HTMLDetailsElement>("[data-bookmark-labels]")!;
 
-      renderPassage(card, bookmark, catalog.getPassage(bookmark));
+      renderPassage(card, bookmark, bookmarkLookup.getPassage(bookmark));
 
       remove.setAttribute("aria-label", "Remove bookmark from " + displayLabel(label));
       remove.addEventListener("click", () => {
@@ -526,7 +516,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       const hasPassages = Object.values(data.bookmarks).some((entries) => entries.length > 0);
       if (hasPassages) {
         try {
-          await catalog.load();
+          await bookmarkLookup.loadSuttasData();
         } catch {
           if (version === renderVersion) {
             showError("Could not load passage text. Please reload to try again.");

@@ -6,3 +6,5 @@ export const hillsideHermitageHref = "https://hillsidehermitage.org";
 export const youtubeHref = "https://www.youtube.com/channel/UCKejmWAt_kNpRMq5gQEGAqw";
 export const telegramHref = "https://t.me/s/HillsideHermitage";
 export const githubHref = "https://github.com/bkhpanigha/hh-suttas";
+
+export const suttasDataUrl = "/data/suttas-data.json";
