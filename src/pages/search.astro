@@ -1,7 +1,22 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
+import PageHeading from "@components/ui/PageHeading.astro";
 ---
 
 <BaseLayout title="Search | Hillside Hermitage Sutta Translations">
-  <p>TODO</p>
+  <PageHeading title="Search" />
+  <p id="search-status" role="status">Loading search data…</p>
 </BaseLayout>
+
+<script>
+  import { loadSuttasData } from "@lib/features/suttas-data";
+
+  const status = document.getElementById("search-status")!;
+
+  try {
+    const data = await loadSuttasData();
+    status.textContent = `Loaded search data for ${Object.keys(data).length} suttas.`;
+  } catch {
+    status.textContent = "Could not load search data. Please reload to try again.";
+  }
+</script>

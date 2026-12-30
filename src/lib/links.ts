@@ -9,3 +9,9 @@ export const githubHref = "https://github.com/bkhpanigha/hh-suttas";
 
 export const suttasDataUrl = "/data/suttas-data.json";
 export const offlineManifestUrl = "/data/offline-manifest.json";
+export const serviceWorkerUrl = "/sw.js";
+
+export function getSitePath(path: string) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return base + path;
+}

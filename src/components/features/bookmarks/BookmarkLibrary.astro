@@ -67,7 +67,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     type BookmarkPassage,
   } from "@lib/features/bookmarks";
   import { getSuttaHref } from "@lib/features/sutta-links";
-  import { suttasDataUrl } from "@lib/links";
+  import { loadSuttasData } from "@lib/features/suttas-data";
   import type { BookmarkData, BookmarkLabelSubmission } from "@lib/shared-types/bookmarks";
   import type { SuttasData } from "@lib/shared-types/suttas";
 
@@ -124,34 +124,23 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
   }
 
   function createBookmarkLookup() {
-    let suttasDataPromise: Promise<void> | undefined;
-    let suttasData: SuttasData = {};
-    let passageIndex = new Map<string, string>();
+    let suttasData: SuttasData | undefined;
+    let passageIndex: Map<string, string>;
 
-    function loadSuttasData() {
-      if (suttasDataPromise) return suttasDataPromise;
+    async function loadPassages() {
+      if (suttasData) return;
 
-      suttasDataPromise = fetch(suttasDataUrl)
-        .then(async (response) => {
-          if (!response.ok) throw new Error("Could not load passage data.");
-
-          const loadedData: SuttasData = await response.json();
-          passageIndex = indexBookmarkPassages(loadedData);
-          suttasData = loadedData;
-        })
-        .catch((error: unknown) => {
-          suttasDataPromise = undefined;
-          throw error;
-        });
-
-      return suttasDataPromise;
+      const data = await loadSuttasData();
+      passageIndex ??= indexBookmarkPassages(data);
+      suttasData = data;
     }
 
     function getPassage(bookmark: string) {
+      if (!suttasData) return;
       return getBookmarkPassage(bookmark, suttasData, passageIndex);
     }
 
-    return { loadSuttasData, getPassage };
+    return { loadPassages, getPassage };
   }
 
   function renderPassage(
@@ -516,7 +505,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       const hasPassages = Object.values(data.bookmarks).some((entries) => entries.length > 0);
       if (hasPassages) {
         try {
-          await bookmarkLookup.loadSuttasData();
+          await bookmarkLookup.loadPassages();
         } catch {
           if (version === renderVersion) {
             showError("Could not load passage text. Please reload to try again.");

@@ -84,6 +84,13 @@ import { settingDefinitions } from "@lib/features/settings";
 <script>
   import { handleShortcut } from "@lib/features/shortcuts";
   import { syncSettings } from "@lib/features/settings";
+  import { getSitePath, serviceWorkerUrl } from "@lib/links";
+
+  if (import.meta.env.PROD && window.isSecureContext && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register(getSitePath(serviceWorkerUrl)).catch((error) => {
+      console.warn("Could not register the offline service worker.", error);
+    });
+  }
 
   document.addEventListener("keydown", handleShortcut);
   window.addEventListener("pageshow", ({ persisted }) => {
