@@ -1,6 +1,8 @@
 import { defineConfig } from "astro/config";
+import offlineManifest from "./src/integrations/offline-manifest";
 
 export default defineConfig({
+  integrations: [offlineManifest()],
   site: "https://suttas.hillsidehermitage.org",
   trailingSlash: "never",
   build: { format: "file" },

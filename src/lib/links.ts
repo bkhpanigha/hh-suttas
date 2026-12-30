@@ -8,3 +8,4 @@ export const telegramHref = "https://t.me/s/HillsideHermitage";
 export const githubHref = "https://github.com/bkhpanigha/hh-suttas";
 
 export const suttasDataUrl = "/data/suttas-data.json";
+export const offlineManifestUrl = "/data/offline-manifest.json";

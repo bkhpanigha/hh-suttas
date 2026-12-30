@@ -9,6 +9,7 @@
 ## Folder structure
 
 - `src/pages/` defines routes. The `suttas/[slug].astro` route builds one page per sutta.
+- `src/integrations/` contains build integrations registered in `astro.config.mjs`. Integrations allow custom actions to run at specific stages of Astro’s lifecycle (such as when build is completed).
 - `src/layouts/` defines document layouts. `BaseLayout.astro` sets page metadata and assembles the shared shell.
 - `src/components/layout/` contains shared shell components such as the header, sidebars, and app initializer.
 - `src/components/ui/` contains reusable controls such as tabs and toggles.
