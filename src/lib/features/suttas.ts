@@ -39,11 +39,10 @@ export function loadSutta(slug: string): SuttaContent | undefined {
 }
 
 export function getSuttaBookCode(slug: string): SuttaBookCode {
-  if (slug.startsWith("snp")) return "kn";
-  if (slug.startsWith("dn")) return "dn";
-  if (slug.startsWith("mn")) return "mn";
-  if (slug.startsWith("sn")) return "sn";
-  if (slug.startsWith("an")) return "an";
+  if (/^dn\d/.test(slug)) return "dn";
+  if (/^mn\d/.test(slug)) return "mn";
+  if (/^sn\d/.test(slug)) return "sn";
+  if (/^an\d/.test(slug)) return "an";
   return "kn";
 }
 
