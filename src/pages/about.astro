@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import PageHeading from "@components/ui/PageHeading.astro";
-import { feedbackHref, supportHref } from "@lib/links";
+import { getSuttaHref } from "@lib/features/suttaLinks";
+import { feedbackHref, supportHref, youtubeHref } from "@lib/links";
 ---
 
 <BaseLayout
@@ -22,12 +23,12 @@ import { feedbackHref, supportHref } from "@lib/links";
       <li>
         <strong>Yoniso manasikāra</strong> is frequently translated as “appropriate” or “wise” attention,
         ignoring the literal meaning of <em>yoniso</em>. Yet this expression captures a core element
-        of the practice that is the direct precursor to Right View (<a
-          href="/suttas/mn2#mn2:3.1_mn2:3.3"
-          set:text="MN 2"
-        />;
-        <a href="/suttas/sn45.55">SN 45.55</a>;
-        <a href="/suttas/mn43#mn43:13.2_mn43:13.4">MN 43</a>).
+        of the practice that is the direct precursor to Right View
+        <span>
+          (<a href={getSuttaHref("mn2", "mn2:3.1_mn2:3.3")}>MN 2</a>;
+          <a href={getSuttaHref("sn45.55")}>SN 45.55</a>;
+          <a href={getSuttaHref("mn43", "mn43:13.2_mn43:13.4")}>MN 43</a>).
+        </span>
       </li>
     </ol>
     <p>The two aims of this site are:</p>
@@ -40,7 +41,7 @@ import { feedbackHref, supportHref } from "@lib/links";
       <li>
         Clarifying the Hillside Hermitage interpretation of the practice in light of the Suttas. For
         this purpose, elaborations, references, and related discussions from the
-        <a href="https://www.youtube.com/c/HillsideHermitage">Hillside Hermitage YouTube channel</a>
+        <a href={youtubeHref}>Hillside Hermitage YouTube channel</a>
         appear in comments marked with a blue asterisk (<span class="comment">*</span>), thereby
         keeping the translation itself as plain as possible.
       </li>
@@ -64,13 +65,17 @@ import { feedbackHref, supportHref } from "@lib/links";
     <h2>Support</h2>
     <p>If you wish to support Hillside Hermitage, you are very welcome to do so via:</p>
     <p>
-      <a
-        href={supportHref}
-        target="_blank"
-        class="box-button green"
-        style="max-width: 200px; color: white"
-        set:text="Support us"
-      />
+      <a href={supportHref} target="_blank" class="primary-button support-button">Support us</a>
     </p>
   </section>
 </BaseLayout>
+
+<style>
+  .support-button {
+    display: inline-flex;
+    align-items: center;
+    border-color: transparent;
+    background-color: #287438;
+    text-decoration: none;
+  }
+</style>
