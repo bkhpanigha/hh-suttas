@@ -1,5 +1,5 @@
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
-import { getLegacySuttaHref } from "@lib/features/suttaLinks";
+import { getLegacySuttaHref } from "@lib/features/sutta-links";
 import { suttaPaths } from "@lib/features/suttas";
 
 const legacySuttaLinkPattern =

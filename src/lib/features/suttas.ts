@@ -9,7 +9,7 @@ import {
   type SuttaContent,
   type SuttaMeta,
 } from "@lib/shared-types/suttas";
-import { getSuttaHref } from "./suttaLinks";
+import { getSuttaHref } from "./sutta-links";
 
 export const suttaCatalog = (catalogData as { available_suttas: SuttaCatalog }).available_suttas;
 export const suttaPaths = Object.fromEntries(
