@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "./Icon.astro";
+
+interface Props extends HTMLAttributes<"p"> {
+  variant?: "info" | "error";
+}
+
+const { variant, ...attributes } = Astro.props;
+---
+
+<p data-kind={variant} {...attributes}>
+  <Icon name="info" size={20} class="info-icon" />
+  <Icon name="error" size={20} class="error-icon" />
+  <span data-message-text><slot /></span>
+</p>
+
+<style>
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font: 0.9rem/1.5 var(--font-sans);
+  }
+
+  p:is([data-kind="info"], [data-kind="error"]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    color: var(--page-link);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 0.5rem;
+  }
+
+  p[data-kind="error"] {
+    color: var(--control-error-text);
+  }
+
+  p > :global(.site-icon) {
+    display: none;
+    margin-top: calc((1lh - 20px) / 2);
+  }
+
+  p[data-kind="info"] > :global(.info-icon),
+  p[data-kind="error"] > :global(.error-icon) {
+    display: block;
+  }
+
+  p[hidden] {
+    display: none;
+  }
+</style>

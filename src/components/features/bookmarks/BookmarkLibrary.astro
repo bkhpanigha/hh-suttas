@@ -1,5 +1,6 @@
 ---
 import ActionSnackbar from "@components/ui/ActionSnackbar.astro";
+import MessageBlock from "@components/ui/MessageBlock.astro";
 import BookmarkCard from "./BookmarkCard.astro";
 import BookmarkGroup from "./BookmarkGroup.astro";
 import BookmarkLabelEditor from "./BookmarkLabelEditor.astro";
@@ -28,7 +29,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
   <section class="labels-section" aria-labelledby="bookmark-labels-title">
     <h2 id="bookmark-labels-title">Labels</h2>
-    <p class="bookmark-error" role="alert" data-bookmark-error hidden></p>
+    <MessageBlock variant="error" class="bookmark-error" role="alert" data-bookmark-error hidden />
     <div class="bookmark-groups" data-bookmark-groups></div>
   </section>
 
@@ -411,6 +412,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     const empty = root.querySelector<HTMLElement>("[data-bookmark-empty]")!;
     const fileActions = root.querySelector<HTMLElement>("[data-file-actions]")!;
     const errorMessage = root.querySelector<HTMLElement>("[data-bookmark-error]")!;
+    const errorText = errorMessage.querySelector<HTMLElement>("[data-message-text]")!;
     const groupTemplate = root.querySelector<HTMLTemplateElement>(
       "[data-bookmark-group-template]",
     )!;
@@ -421,7 +423,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     let renderVersion = 0;
 
     function showError(message: string) {
-      errorMessage.textContent = message;
+      errorText.textContent = message;
       errorMessage.hidden = false;
     }
 
@@ -654,10 +656,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
   }
 
   .bookmark-error {
-    color: var(--page-text);
     margin: 1rem 0;
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
   }
 
   .labels-section {
