@@ -9,69 +9,48 @@ interface TableCommentRecord extends CommentRecord {
 interface Props {
   label: string;
   records: TableCommentRecord[];
-  scrollable?: boolean;
 }
 
-const { label, records, scrollable = true } = Astro.props;
+const { label, records } = Astro.props;
 ---
 
-<div
-  class={scrollable ? "comments-table-scroll" : undefined}
-  role={scrollable ? "region" : undefined}
-  aria-label={scrollable ? `${label} comments` : undefined}
-  tabindex={scrollable ? 0 : undefined}
->
-  <table aria-label={`${label} comments by sutta`}>
-    <thead class="comments-table-head">
-      <tr>
-        <th scope="col"><span class="comments-table-label">Passage</span></th>
-        <th scope="col"><span class="comments-table-label">Comment</span></th>
-      </tr>
-    </thead>
-    {
-      records.map(({ slug, meta, comments, addedLabel }) => (
-        <tbody class="comments-sutta">
-          <tr class="comments-sutta-heading">
-            <th colspan={2} scope="rowgroup">
-              <div class="comments-sutta-title-row">
-                <a class="comments-sutta-title" href={getSuttaHref(slug)}>
-                  {meta.id} — {meta.title}
-                </a>
-                {meta.heading && <span class="comments-sutta-heading-text">{meta.heading}</span>}
-                {addedLabel && <span class="comments-sutta-added">{addedLabel}</span>}
-              </div>
+<table aria-label={`${label} comments by sutta`}>
+  <thead class="comments-table-head">
+    <tr>
+      <th scope="col"><span class="comments-table-label">Passage</span></th>
+      <th scope="col"><span class="comments-table-label">Comment</span></th>
+    </tr>
+  </thead>
+  {
+    records.map(({ slug, meta, comments, addedLabel }) => (
+      <tbody class="comments-sutta">
+        <tr class="comments-sutta-heading">
+          <th colspan={2} scope="rowgroup">
+            <div class="comments-sutta-title-row">
+              <a class="comments-sutta-title" href={getSuttaHref(slug)}>
+                {meta.id} — {meta.title}
+              </a>
+              {meta.heading && <span class="comments-sutta-heading-text">{meta.heading}</span>}
+              {addedLabel && <span class="comments-sutta-added">{addedLabel}</span>}
+            </div>
+          </th>
+        </tr>
+        {comments.map(({ segment, html }) => (
+          <tr>
+            <th scope="row" class="comments-ref">
+              <a href={getSuttaHref(slug, segment)}>{segment.split(":")[1]}</a>
             </th>
+            <td class="comments-text" set:html={html} />
           </tr>
-          {comments.map(({ segment, html }) => (
-            <tr>
-              <th scope="row" class="comments-ref">
-                <a href={getSuttaHref(slug, segment)}>{segment.split(":")[1]}</a>
-              </th>
-              <td class="comments-text" set:html={html} />
-            </tr>
-          ))}
-        </tbody>
-      ))
-    }
-  </table>
-</div>
+        ))}
+      </tbody>
+    ))
+  }
+</table>
 
 <style>
-  .comments-table-scroll {
-    max-height: min(70vh, 48rem);
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--page-border);
-    border-radius: 0.5rem;
-    background: var(--control-surface);
-  }
-
-  .comments-table-scroll:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
-  }
-
   table {
+    box-sizing: border-box;
     width: 100%;
     border-spacing: 0;
     border-collapse: separate;
