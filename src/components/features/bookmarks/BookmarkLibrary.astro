@@ -8,6 +8,7 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 ---
 
 <section class="bookmarks-page" data-bookmark-library aria-label="Saved bookmarks">
+  <span role="status" data-bookmark-loading hidden>Loading bookmarks…</span>
   <div class="file-actions" role="group" aria-label="Bookmark actions" data-file-actions hidden>
     <button
       type="button"
@@ -27,7 +28,12 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
   <BookmarksEmptyState />
 
-  <section class="labels-section" aria-labelledby="bookmark-labels-title">
+  <section
+    class="labels-section"
+    aria-labelledby="bookmark-labels-title"
+    data-bookmark-labels-section
+    hidden
+  >
     <h2 id="bookmark-labels-title">Labels</h2>
     <MessageBlock variant="error" class="bookmark-error" role="alert" data-bookmark-error hidden />
     <div class="bookmark-groups" data-bookmark-groups></div>
@@ -409,6 +415,8 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
     removeWithUndo: (kind: "bookmark" | "label", change: (data: BookmarkData) => void) => void,
   ) {
     const bookmarkGroups = root.querySelector<HTMLElement>("[data-bookmark-groups]")!;
+    const loading = root.querySelector<HTMLElement>("[data-bookmark-loading]")!;
+    const labelsSection = root.querySelector<HTMLElement>("[data-bookmark-labels-section]")!;
     const empty = root.querySelector<HTMLElement>("[data-bookmark-empty]")!;
     const fileActions = root.querySelector<HTMLElement>("[data-file-actions]")!;
     const errorMessage = root.querySelector<HTMLElement>("[data-bookmark-error]")!;
@@ -493,11 +501,14 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
     async function render() {
       const version = ++renderVersion;
+      loading.hidden = true;
+
       let data: BookmarkData;
       try {
         data = readBookmarks();
       } catch {
         fileActions.hidden = false;
+        labelsSection.hidden = false;
         bookmarkGroups.replaceChildren();
         empty.hidden = true;
         showError(bookmarkLoadErrorMessage);
@@ -506,12 +517,24 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
 
       const hasPassages = Object.values(data.bookmarks).some((entries) => entries.length > 0);
       if (hasPassages) {
+        const loadingTimer = window.setTimeout(() => {
+          if (version !== renderVersion) return;
+
+          empty.hidden = true;
+          fileActions.hidden = true;
+          labelsSection.hidden = true;
+          loading.hidden = false;
+        }, 100);
+
         try {
           await bookmarkLookup.loadPassages();
         } catch {
           if (version === renderVersion) {
             showError("Could not load passage text. Please reload to try again.");
           }
+        } finally {
+          window.clearTimeout(loadingTimer);
+          if (version === renderVersion) loading.hidden = true;
         }
       }
 
@@ -530,8 +553,10 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
       for (const [label, passages] of unlabelled ? [unlabelled, ...labelled] : labelled) {
         bookmarkGroups.append(renderGroup(data, label, passages));
       }
+
       empty.hidden = hasPassages;
       fileActions.hidden = !hasPassages;
+      labelsSection.hidden = false;
     }
 
     document.addEventListener("click", (event) => {
@@ -653,6 +678,11 @@ import BookmarksEmptyState from "./BookmarksEmptyState.astro";
   .bookmarks-page :global(a:focus-visible) {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
+  }
+
+  [data-bookmark-loading] {
+    color: var(--page-muted-text);
+    font: 0.9rem/1.5 var(--font-sans);
   }
 
   .bookmark-error {
