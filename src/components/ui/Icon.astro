@@ -1,35 +1,5 @@
 ---
-type IconName =
-  | "home"
-  | "search"
-  | "info"
-  | "error"
-  | "bookmarks"
-  | "comments"
-  | "glossary"
-  | "about"
-  | "download"
-  | "settings"
-  | "menu"
-  | "close"
-  | "chevron"
-  | "reset"
-  | "keyboard"
-  | "filter"
-  | "youtube"
-  | "telegram"
-  | "github"
-  | "check";
-
-interface Props {
-  name: IconName;
-  size?: number;
-  class?: string;
-}
-
-const { name, size = 22.4, class: className } = Astro.props;
-
-const viewBoxes: Record<IconName, string> = {
+const viewBoxes = {
   home: "2 1 20 20",
   search: "0 0 32 32",
   info: "0 0 20 20",
@@ -51,6 +21,16 @@ const viewBoxes: Record<IconName, string> = {
   github: "0 0 24 24",
   check: "0 0 24 24",
 };
+
+type IconName = keyof typeof viewBoxes;
+
+interface Props {
+  name: IconName;
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 22.4, class: className } = Astro.props;
 ---
 
 <svg
