@@ -27,9 +27,34 @@ function updateBookmarksData(bookmarks) {
   localStorage.setItem('bookmarksData', JSON.stringify(bookmarksData));
 }
 
+function countBookmarks(bookmarksDict) {
+  return Object.values(bookmarksDict || {}).reduce((total, list) => total + list.length, 0);
+}
+
+// Explain how bookmarks work to someone who has none yet
+function showEmptyBookmarksHelp() {
+  const bookmarksDiv = document.getElementById('bookmarksList');
+  if (!bookmarksDiv) return;
+
+  const help = document.createElement('div');
+  help.id = 'bookmarksEmpty';
+  help.className = 'bookmarks-empty bookmark-text';
+  help.innerHTML = `
+    <p><strong>No bookmarks yet.</strong></p>
+    <ul>
+      <li>To bookmark a passage, open a sutta, select some of its text and press the <strong>Bookmark</strong> button that appears. New bookmarks are listed under <em>unlabeled</em>.</li>
+      <li>To sort your bookmarks, type a name above and press <strong>Create Label</strong>. Then open <strong>Labels</strong> under a bookmark and tick the labels it belongs to.</li>
+      <li>Bookmarks are kept in this browser only. <strong>Download Bookmarks</strong> saves them to a file, and <strong>Upload Bookmarks</strong> loads that file, for example on another device. Uploading replaces the bookmarks in this browser.</li>
+    </ul>`;
+  bookmarksDiv.appendChild(help);
+}
+
 async function displayBookmarks() {
   // Retrieve bookmarks from localStorage
   let bookmarksData = JSON.parse(localStorage.getItem('bookmarksData'));
+  if (countBookmarks(bookmarksData?.bookmarks) === 0) {
+    showEmptyBookmarksHelp();
+  }
   // Check if bookmarks exist
   if (!bookmarksData || Object.keys(bookmarksData).length === 0) {
     console.warn('No bookmarksData found in localStorage');
